@@ -29,7 +29,20 @@ public sealed class ScheduledTaskStartupManagerTests
         {
             Assert.Equal(StartupEntry.ScheduledTaskSource, entry.SourceType);
             Assert.StartsWith("task:", entry.Id, StringComparison.OrdinalIgnoreCase);
-            Assert.True(ScheduledTaskStartupManager.IsValidTaskPath(entry.TaskPath));
+            // Inventory includes read-only/protected tasks whose paths are outside
+            // the deliberately narrower set accepted for privileged management.
+            // Such entries must remain visible without becoming editable.
+            if (!ScheduledTaskStartupManager.IsValidTaskPath(entry.TaskPath))
+            {
+                Assert.False(entry.CanManage);
+                Assert.True(entry.CriticalProtected);
+                Assert.False(string.IsNullOrWhiteSpace(entry.ServiceManagementNote));
+            }
+            if (entry.CanManage)
+            {
+                Assert.True(ScheduledTaskStartupManager.IsValidTaskPath(entry.TaskPath));
+                Assert.False(entry.CriticalProtected);
+            }
         });
     }
 
