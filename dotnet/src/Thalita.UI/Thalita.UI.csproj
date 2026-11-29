@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>MyTali</AssemblyName>
+    <RootNamespace>Thalita.UI</RootNamespace>
+    <Product>My Tali</Product>
+    <Authors>Pablo H. P. Silva (Sable)</Authors>
+    <Copyright>© 2026 Pablo H. P. Silva. Licenciado sob GNU GPL v3.0. Thalita Azevedo d M é a inspiração do projeto.</Copyright>
+    <Description>My Tali — Performance Intelligence para Windows 11</Description>
+    <ApplicationIcon>Assets\MyTali.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="MyTali.BrokerExpectedSha256" Value="$(BrokerExpectedSha256)" />
+    <AssemblyMetadata Include="MyTali.PublisherThumbprint" Value="$(BrokerSignerThumbprint)" />
+    <AssemblyMetadata Include="MyTali.UpdateManifestUrl" Value="$(MyTaliUpdateManifestUrl)" />
+    <AssemblyMetadata Include="MyTali.UpdateAllowedHosts" Value="$(MyTaliUpdateAllowedHosts)" />
+    <AssemblyMetadata Include="MyTali.UpdatePrimaryKeyId" Value="$(MyTaliUpdatePrimaryKeyId)" />
+    <AssemblyMetadata Include="MyTali.UpdatePrimaryPublicKeySpki" Value="$(MyTaliUpdatePrimaryPublicKeySpki)" />
+    <AssemblyMetadata Include="MyTali.UpdateRotationKeyId" Value="$(MyTaliUpdateRotationKeyId)" />
+    <AssemblyMetadata Include="MyTali.UpdateRotationPublicKeySpki" Value="$(MyTaliUpdateRotationPublicKeySpki)" />
+    <AssemblyMetadata Include="MyTali.UpdateInstallerThumbprint" Value="$(MyTaliUpdateInstallerThumbprint)" />
+    <Resource Include="Assets\MyTali.ico" />
+    <Content Include="Assets\GpuBurn.hlsl" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="LibreHardwareMonitorLib" />
+    <PackageReference Include="Vortice.Direct3D11" />
+    <PackageReference Include="Vortice.D3DCompiler" />
+    <PackageReference Include="Vortice.Wpf" />
+    <ProjectReference Include="..\Thalita.Core\Thalita.Core.csproj" />
+    <ProjectReference Include="..\Thalita.KnowledgeBase\Thalita.KnowledgeBase.csproj" />
+    <ProjectReference Include="..\Thalita.Intelligence\Thalita.Intelligence.csproj" />
+    <ProjectReference Include="..\Thalita.WindowsIntegration\Thalita.WindowsIntegration.csproj" />
+    <ProjectReference Include="..\Thalita.PerformanceLab\Thalita.PerformanceLab.csproj" />
+    <ProjectReference Include="..\Thalita.SecurityCore\Thalita.SecurityCore.csproj" />
+    <ProjectReference Include="..\Thalita.Broker\Thalita.Broker.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\Thalita.WindowsIntegration\LibreHardwareSensorCollector.cs" Link="Telemetry\LibreHardwareSensorCollector.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 144" role="img" aria-labelledby="title">
+  <title id="title">MT — My Tali</title>
+  <defs>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#A78BFA"/>
+      <stop offset="1" stop-color="#8064D9"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(8 8) scale(.5)">
+    <rect x="8" y="8" width="240" height="240" rx="62" fill="#171323"/>
+    <path d="M48 198V58l44 58 44-58v140" fill="none" stroke="#F5F2FA" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M154 58h64m-32 0v140" fill="none" stroke="url(#accent)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="150" y="82" fill="#171323" font-family="Segoe UI Variable, Segoe UI, sans-serif" font-size="52" font-weight="650" letter-spacing="-.5">My Tali</text>
+  <text x="152" y="112" fill="#635B91" font-family="Segoe UI, sans-serif" font-size="14" font-weight="600" letter-spacing="2.2">INTELIGÊNCIA E DESEMPENHO PARA WINDOWS 11</text>
+</svg>

@@ -1,0 +1,211 @@
+{
+  "schemaVersion": 1,
+  "product": "My Tali",
+  "version": "3.2.1",
+  "updatedAt": "2026-11-29",
+  "gates": [
+    {
+      "id": "AutomatedTests",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "SourceRestore",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "ReleaseBuild",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "NuGetVulnerabilityAudit",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "PayloadHygiene",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "BrokerDependencyBoundary",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "Sbom",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "SourceArchiveIntegrity",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "BrokerSecurity",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "InstallUpgradeUninstall",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "UiDpiSmoke",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "HardwareCompatibility",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "Authenticode",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "PerformanceBaseline",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "UpdateSecurity",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "UpdateManifestContract",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "BrokerTrustAutomatedChecks",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "PipeFuzzIntegration",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "LegacyJournalReadOnlyCopy",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "LogSanitization",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "SfcCbsConflictHandling",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "ProtectedAclRuntime",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "ResearchReviewed",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "manual",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "InstallerContractStatic",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "id": "ReleaseGateEvidenceValidation",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    },
+    {
+      "evidence": "",
+      "type": "auto",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "id": "DxgiVideoMemoryRead",
+      "status": false
+    },
+    {
+      "evidence": "",
+      "type": "auto",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "id": "DiskBenchmarkStatistics",
+      "status": false
+    },
+    {
+      "evidence": "",
+      "type": "auto",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "id": "LimitedCpuStabilityPolicy",
+      "status": false
+    },
+    {
+      "id": "PrivacyTaskAllowlist",
+      "description": "Pending independent validation of the public GPL-3.0 source build; historical local release evidence is not included.",
+      "type": "auto",
+      "status": false,
+      "evidence": ""
+    }
+  ]
+}

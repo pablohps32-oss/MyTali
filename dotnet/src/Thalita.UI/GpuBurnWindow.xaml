@@ -1,0 +1,30 @@
+<Window x:Class="Thalita.UI.GpuBurnWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vortice="clr-namespace:Vortice.Wpf;assembly=Vortice.Wpf"
+        Title="My Tali — Estresse de GPU" Background="#101015"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Width="1280" Height="800" KeyDown="Window_KeyDown">
+    <Grid>
+        <vortice:DrawingSurface x:Name="GpuSurface" AlwaysRefresh="True" />
+        <Border VerticalAlignment="Top" HorizontalAlignment="Stretch" Padding="14"
+                Background="#E8101015" BorderBrush="#807F66CC" BorderThickness="0,0,0,1">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                    <TextBlock Text="Teste de carga Direct3D 11" Foreground="White" FontSize="16" FontWeight="SemiBold" />
+                    <TextBlock x:Name="StatusText" Text="Preparando adaptador de vídeo…" Foreground="#D8D3E5" Margin="0,5,0,0" TextWrapping="Wrap" />
+                    <TextBlock x:Name="MetricsText" Text="Desenhos enviados/s: indisponível · quadros enviados: 0 · temperatura GPU: indisponível" Foreground="#BCA9FF" Margin="0,4,0,0" />
+                </StackPanel>
+                <Button Grid.Column="1" Content="Parar teste · Esc" Padding="16,8" Margin="12,0,0,0"
+                        VerticalAlignment="Center" Click="Stop_Click" />
+            </Grid>
+        </Border>
+        <TextBlock VerticalAlignment="Bottom" Margin="12" HorizontalAlignment="Left"
+                   Text="Este ensaio gera carga alta de GPU. O teste encerra ao atingir o limite térmico, perder a leitura, falhar o dispositivo ou ser cancelado."
+                   Foreground="White" Background="#C8101015" Padding="8" TextWrapping="Wrap" />
+    </Grid>
+</Window>

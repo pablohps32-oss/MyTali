@@ -1,0 +1,43 @@
+name: Windows source validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: source-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Restore
+        run: dotnet restore dotnet/ProjectThalita.sln -m:1
+      - name: Build
+        run: dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false
+      - name: Run non-integration tests
+        shell: pwsh
+        env:
+          THALITA_REPO_ROOT: ${{ github.workspace }}
+          THALITA_TEST_ROOT: ${{ runner.temp }}\MyTali-TestData
+        run: |
+          New-Item -ItemType Directory -Force -Path artifacts/reports | Out-Null
+          & ./dotnet/tests/Thalita.Tests/bin/Release/net10.0-windows/Thalita.Tests.exe -trait- 'Category=Integration' -result-trx artifacts/reports/Tests.trx
+          if ($LASTEXITCODE -ne 0) { throw "Tests failed: $LASTEXITCODE" }
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: source-validation-${{ github.run_number }}
+          path: artifacts/reports/**
+          if-no-files-found: warn

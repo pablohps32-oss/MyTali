@@ -1,0 +1,19 @@
+<Project>
+  <Import Project="..\ProductVersion.props" />
+  <PropertyGroup>
+    <Version>$(MyTaliVersion)</Version>
+    <AssemblyVersion>$(MyTaliVersion).0</AssemblyVersion>
+    <FileVersion>$(MyTaliVersion).0</FileVersion>
+    <InformationalVersion>$(MyTaliVersion)</InformationalVersion>
+    <Authors>Pablo H. P. Silva (Sable)</Authors>
+    <Company>Pablo H. P. Silva (Sable)</Company>
+    <Product>My Tali</Product>
+    <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
+    <Copyright>© 2026 Pablo H. P. Silva. Licenciado sob GNU GPL v3.0. Thalita Azevedo d M é a inspiração do projeto.</Copyright>
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <NuGetAuditWarningCodes>NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</NuGetAuditWarningCodes>
+    <WarningsAsErrors Condition="'$(RequireNuGetAudit)' == 'true'">$(WarningsAsErrors);$(NuGetAuditWarningCodes)</WarningsAsErrors>
+  </PropertyGroup>
+</Project>

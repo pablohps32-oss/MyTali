@@ -1,0 +1,29 @@
+# Compilar no Windows
+
+Use Windows 11 x64 e o SDK .NET 10 indicado em global.json. As dependências são restauradas do NuGet; o SDK e as ferramentas não fazem parte desta fonte.
+
+```powershell
+dotnet restore dotnet/ProjectThalita.sln
+dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1
+$env:THALITA_REPO_ROOT = (Get-Location).Path
+$env:THALITA_TEST_ROOT = Join-Path $env:TEMP 'MyTali-TestData'
+& ./dotnet/tests/Thalita.Tests/bin/Release/net10.0-windows/Thalita.Tests.exe -trait- 'Category=Integration'
+```
+
+Para gerar um payload de desenvolvimento autocontido:
+
+```powershell
+dotnet publish dotnet/src/Thalita.UI/Thalita.UI.csproj -c Release -r win-x64 --self-contained true -o artifacts/development
+```
+
+Este payload não é uma release assinada. Não retire as verificações de identidade, caminho protegido e integridade do Broker. A aplicação real depende de parâmetros de assinatura e instalação válidos; simulação e testes não autorizam mudanças no computador.
+
+## Fonte modificada e builds próprias
+
+Os parâmetros BrokerSignerThumbprint e BrokerExpectedSha256 são configuráveis na compilação. Um mantenedor de uma versão modificada pode usar sua própria identidade de assinatura e o hash do seu Broker, preservando o mesmo modelo de validação. Nenhuma chave privada do autor é necessária para modificar a fonte, e nenhuma é publicada.
+
+A sequência de release é assinar o Broker, calcular o hash de seu executável assinado, compilar a interface com esse hash e o identificador do signatário e então assiná-la. Assinaturas de teste não equivalem a confiança pública. Consulte SIGNING.md antes de distribuir binários.
+
+Os scripts em installer/ incluem Inno Setup e verificações de release. Inno Setup 6/7 deve ser obtido do fornecedor oficial. installer/build-desktop.ps1 bloqueia o empacotamento de release quando faltam gates e evidências; o ledger público inicia pendente. Não marque gates como verdadeiros somente para gerar um instalador.
+
+Inclua LICENSE, INTELLECTUAL_PROPERTY.md, THIRD_PARTY_NOTICES.md e licenses/ em distribuições, além dos documentos operacionais indicados pelo instalador. Disponibilize a fonte correspondente a cada binário publicado, conforme a GPL-3.0. O CI desta publicação apenas compila e testa; não publica uma release assinada automaticamente.

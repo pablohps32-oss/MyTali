@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <IsTestProject>true</IsTestProject>
+    <IsPackable>false</IsPackable>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3.mtp-v2" />
+    <Content Include="Fixtures\OriginalCatalog.json" CopyToOutputDirectory="PreserveNewest" />
+    <PackageReference Include="LibreHardwareMonitorLib" />
+    <PackageReference Include="Vortice.D3DCompiler" />
+    <Content Include="..\..\src\Thalita.UI\Assets\GpuBurn.hlsl" Link="Assets\GpuBurn.hlsl" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Thalita.UI\app.manifest" Link="SourceManifests\ui.manifest" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\src\Thalita.Broker\app.manifest" Link="SourceManifests\broker.manifest" CopyToOutputDirectory="PreserveNewest" />
+    <Compile Include="..\..\src\Thalita.UI\UiTextCatalog.cs" Link="Production\UiTextCatalog.cs" />
+    <Compile Include="..\..\src\Thalita.UI\JournalFileDialogPolicy.cs" Link="Production\JournalFileDialogPolicy.cs" />
+    <Compile Include="..\..\src\Thalita.UI\VorticeWpfLifecycleGuard.cs" Link="Production\VorticeWpfLifecycleGuard.cs" />
+    <Compile Include="..\..\src\Thalita.WindowsIntegration\LibreHardwareSensorCollector.cs" Link="Production\LibreHardwareSensorCollector.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Thalita.Core\Thalita.Core.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.KnowledgeBase\Thalita.KnowledgeBase.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.Intelligence\Thalita.Intelligence.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.WindowsIntegration\Thalita.WindowsIntegration.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.PerformanceLab\Thalita.PerformanceLab.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.SecurityCore\Thalita.SecurityCore.csproj" />
+    <ProjectReference Include="..\..\src\Thalita.Broker\Thalita.Broker.csproj" />
+  </ItemGroup>
+</Project>

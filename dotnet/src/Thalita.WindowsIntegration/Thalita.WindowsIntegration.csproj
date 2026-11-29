@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Diagnostics.EventLog" />
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+    <ProjectReference Include="..\Thalita.Core\Thalita.Core.csproj" />
+    <ProjectReference Include="..\Thalita.SecurityCore\Thalita.SecurityCore.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Remove="LibreHardwareSensorCollector.cs" />
+  </ItemGroup>
+</Project>

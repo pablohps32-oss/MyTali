@@ -1,0 +1,126 @@
+<Window x:Class="Thalita.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="My Tali — Inteligência e desempenho para Windows 11" Icon="Assets/MyTali.ico"
+        Height="900" Width="1440" MinHeight="480" MinWidth="760" UseLayoutRounding="True" TextOptions.TextFormattingMode="Display"
+        Background="{DynamicResource BgDeep}" Foreground="{DynamicResource TextPrimary}" FontFamily="Segoe UI Variable Text, Segoe UI"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing"
+        StateChanged="Window_StateChanged">
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto"/>
+      <RowDefinition Height="*"/>
+      <RowDefinition x:Name="LogPanelRow" Height="44"/>
+    </Grid.RowDefinitions>
+
+    <!-- Header bar -->
+    <Border Grid.Row="0" Background="{DynamicResource BgRail}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,6">
+      <Grid>
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="225"/>
+          <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="36" Height="36" CornerRadius="12" Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" Margin="0,0,10,0">
+            <TextBlock FontSize="14" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Run Text="M" Foreground="{DynamicResource TextPrimary}"/><Run Text="T" Foreground="{DynamicResource AccentPrimary}"/>
+            </TextBlock>
+          </Border>
+          <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="MY TALI" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+            <TextBlock x:Name="TxtMachineSummary" Text="Preparando seu espaço de trabalho" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                       ToolTip="Os dados de hardware são coletados localmente e exibidos apenas quando a leitura é confirmada."/>
+          </StackPanel>
+        </StackPanel>
+
+        <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+          <Border Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="11" Padding="2" Margin="0,0,8,0" ToolTip="Alternar entre tema claro e escuro">
+            <Button x:Name="BtnThemeToggle" Style="{StaticResource ThemeModeButtonStyle}" Click="ThemeMode_Click" ToolTip="Alternar tema" AutomationProperties.Name="Alternar tema">
+              <TextBlock Text="☾" FontFamily="Segoe UI Symbol" FontSize="18"/>
+            </Button>
+          </Border>
+          <Button x:Name="BtnTermsStatus" Content="Termos" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,0" Click="BtnTermsStatus_Click"/>
+          <CheckBox x:Name="ChkSimulation" IsChecked="True" Content="Simulação" Foreground="{DynamicResource SuccessBrush}" FontWeight="SemiBold"
+                    VerticalAlignment="Center" Margin="0,0,10,0" Checked="ChkSimulation_Changed" Unchecked="ChkSimulation_Changed" ToolTip="Simulação ativa: nenhuma alteração no sistema será aplicada"/>
+
+          <Border Background="{DynamicResource BgElevated}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="9" Padding="8,5" Margin="0,0,8,0" MinWidth="220" MaxWidth="280">
+            <StackPanel>
+              <TextBlock x:Name="TxtOperationalState" Text="Simulação · Broker sem autorização" FontSize="10.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource SuccessBrush}" TextTrimming="CharacterEllipsis" ToolTip="Modo atual e estado da sessão restrita do Broker"/>
+              <TextBlock x:Name="TxtLastActivitySummary" Text="Última atividade: nenhuma registrada" FontSize="9.5"
+                         Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis" ToolTip="Última verificação ou alteração registrada localmente"/>
+            </StackPanel>
+          </Border>
+
+          <Button x:Name="BtnRefreshHw" Content="Recoletar" Style="{StaticResource SecondaryBtn}" Margin="0,0,8,0" Click="BtnRefreshHw_Click"/>
+          <Button x:Name="BtnPreflight" Content="Verificar segurança" Style="{StaticResource PrimaryBtn}" Click="BtnPreflight_Click" ToolTip="Consulta Defender, proteção em tempo real e ameaças. Não inicia verificação de arquivos."/>
+        </WrapPanel>
+      </Grid>
+    </Border>
+
+    <!-- Central navigation and content -->
+    <Grid Grid.Row="1">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <Border Grid.Row="0" Background="{DynamicResource BgRail}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="12,5">
+        <WrapPanel x:Name="MainNavigationPanel" HorizontalAlignment="Center" VerticalAlignment="Center">
+          <Button Content="Início" Tag="dashboard" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click" AutomationProperties.Name="Visão geral e hardware"/>
+          <Button Content="Armazenamento" Tag="storage" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click" ToolTip="Volumes, discos físicos e dados de confiabilidade fornecidos pelo Windows"/>
+          <Button Content="Otimizar" Tag="optimization" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click"/>
+          <Button Content="Limpeza" Tag="cleanup" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click"/>
+          <Button Content="Diagnóstico" Tag="diagnostics" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click"/>
+          <Button Content="Desempenho" Tag="perflab" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click" ToolTip="Laboratório de desempenho e PresentMon"/>
+          <Button Content="Mais" Tag="more" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click" ToolTip="Consultor, histórico, preferências e sobre"/>
+          <Button Content="Sobre" Tag="about" Style="{StaticResource NavButtonStyle}" Click="NavButton_Click" ToolTip="Autoria, informações e homenagem ao My Tali"/>
+        </WrapPanel>
+      </Border>
+
+      <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="26,22">
+        <StackPanel x:Name="WorkspacePanel" MaxWidth="1180"/>
+      </ScrollViewer>
+
+      <!-- First-use Terms / Pre-Optimization Integrity Modal Overlay -->
+      <Border x:Name="ModalOverlay" Grid.RowSpan="2" Background="{DynamicResource OverlayScrim}" Visibility="Collapsed" Padding="32">
+        <Border Background="{DynamicResource BgPanel}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1"
+                CornerRadius="20" MaxWidth="760" MaxHeight="680" HorizontalAlignment="Center" VerticalAlignment="Center" Padding="24">
+          <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ModalContentPanel"/>
+          </ScrollViewer>
+        </Border>
+      </Border>
+    </Grid>
+
+    <!-- Compact status bar; technical logs open on demand. -->
+    <Border Grid.Row="2" Background="{DynamicResource BgRail}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="14,5">
+      <Grid>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <DockPanel Grid.Row="0" LastChildFill="False">
+          <TextBlock x:Name="TxtLockStatus" Text="Estado: Pronto | Sem elevação UAC desnecessária (asInvoker)" FontSize="11.5" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Left"/>
+          <!-- C5: operation progress next to elapsed time; indeterminate when not measurable; not polluting. -->
+          <Button x:Name="BtnStopOptimization" Content="Interromper após este ajuste" Visibility="Collapsed" DockPanel.Dock="Right" Click="StopCompleteOptimization_Click"/>
+          <TextBlock x:Name="TxtOperationProgress" Text="" FontSize="11" Foreground="{DynamicResource TextMuted}" DockPanel.Dock="Left" Margin="10,0,0,0" TextTrimming="CharacterEllipsis" MaxWidth="320"/>
+          <ProgressBar x:Name="OperationProgressBar" Width="90" Height="10" Minimum="0" Maximum="100" Value="0" IsIndeterminate="False" Visibility="Collapsed" DockPanel.Dock="Left" Margin="8,0,0,0" VerticalAlignment="Center"/>
+          <TextBlock x:Name="TxtLiveUsageSummary" Text="CPU n/d · RAM n/d · GPU n/d" FontSize="10.5" Foreground="{DynamicResource TextMuted}"
+                     DockPanel.Dock="Right" Margin="10,0,10,0" TextTrimming="CharacterEllipsis" MaxWidth="210"
+                     ToolTip="Uso atual de CPU, memória e GPU; leitura local e somente informativa." AutomationProperties.Name="Uso atual de CPU, memória e GPU"/>
+          <Button x:Name="BtnLogToggle" Content="Ver detalhes do registro" Style="{StaticResource SecondaryBtn}" Padding="10,4" Click="ToggleLogPanel_Click" DockPanel.Dock="Right" ToolTip="Abrir ou ocultar mensagens técnicas da sessão"/>
+        </DockPanel>
+        <StackPanel x:Name="LogDetailsPanel" Grid.Row="1" Visibility="Collapsed" Margin="0,6,0,0">
+          <TextBlock x:Name="TxtLastSession" Text="Nenhuma transação ativa" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,4"/>
+          <ListBox x:Name="LstConsoleLog" Height="48" Background="{DynamicResource BgDeep}" Foreground="{DynamicResource TextMuted}" BorderBrush="{DynamicResource BorderSubtle}"
+                   FontFamily="Cascadia Mono, Consolas" FontSize="10.5"/>
+        </StackPanel>
+      </Grid>
+    </Border>
+  </Grid>
+</Window>
+

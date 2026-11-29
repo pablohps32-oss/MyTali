@@ -1,0 +1,92 @@
+{
+  "schemaVersion": "3.0.0",
+  "compatDbDate": "2026-11-17",
+  "windows11Lifecycle": [
+    { "build": 28000, "version": "26H1", "homeProEnd": "2028-03-14", "entEduEnd": "2028-03-14", "note": "Dispositivos compatíveis" },
+    { "build": 26300, "version": "26H2", "homeProEnd": "2028-10-10", "entEduEnd": "2029-10-09", "note": "" },
+    { "build": 26200, "version": "25H2", "homeProEnd": "2027-10-12", "entEduEnd": "2028-10-10", "note": "" },
+    { "build": 26100, "version": "24H2", "homeProEnd": "2026-10-13", "entEduEnd": "2027-10-12", "note": "" },
+    { "build": 22631, "version": "23H2", "homeProEnd": "2025-11-11", "entEduEnd": "2026-11-10", "note": "" },
+    { "build": 22621, "version": "22H2", "homeProEnd": "", "entEduEnd": "", "note": "Ciclo encerrado" },
+    { "build": 22000, "version": "21H2", "homeProEnd": "", "entEduEnd": "", "note": "Ciclo encerrado" }
+  ],
+  "protectedCoreProcesses": [
+    "csrss.exe",
+    "smss.exe",
+    "lsass.exe",
+    "wininit.exe",
+    "services.exe",
+    "MsMpEng.exe",
+    "amd3dvcacheSvc.exe"
+  ],
+  "protectedEssentialServices": [
+    "RpcSs",
+    "Winmgmt",
+    "EventLog",
+    "PlugPlay",
+    "TrustedInstaller",
+    "mpssvc",
+    "WinDefend",
+    "wuauserv",
+    "amd3dvcacheSvc",
+    "XboxGipSvc"
+  ],
+  "blockedUniversalTweaks": [
+    "BLK-01: Desativar TRIM em SSD/NVMe",
+    "BLK-02: Desativar Windows Update permanentemente",
+    "BLK-03: Desativar Microsoft Defender / Tempo Real",
+    "BLK-04: Desativar RPC (RpcSs)",
+    "BLK-05: Desativar WMI (Winmgmt)",
+    "BLK-06: Desativar Event Log",
+    "BLK-07: Desativar Plug and Play",
+    "BLK-08: Desativar TrustedInstaller",
+    "BLK-09: Desativar serviços essenciais em massa",
+    "BLK-10: Desativar Memory Compression apenas por quantidade de RAM",
+    "BLK-11: Desativar cache de escrita sem comprovação",
+    "BLK-12: Forçar HPET (useplatformclock yes)",
+    "BLK-13: Desativar Dynamic Tick (disabledynamictick yes)",
+    "BLK-14: Modificar BCD timers universalmente",
+    "BLK-15: Desativar SMT / Hyper-Threading universalmente",
+    "BLK-16: Desativar C-states universalmente",
+    "BLK-17: Forçar unpark 100% dos núcleos",
+    "BLK-18: Forçar plano Alto Desempenho globalmente",
+    "BLK-19: Forçar HAGS globalmente sem A/B",
+    "BLK-20: Remover dispositivos desconhecidos em lote",
+    "BLK-21: Excluir DLLs compartilhadas",
+    "BLK-22: Remover AppCompat / WinSxS sem análise",
+    "BLK-23: Excluir arquivos de jogos / pastas pessoais",
+    "BLK-24: Limpar caches de shaders indiscriminadamente"
+  ],
+  "driverEvidenceMatrix": [
+    {
+      "vendor": "NVIDIA",
+      "cpuPairing": "AMD Ryzen (Zen 3 / Zen 4 / Zen 5 / X3D)",
+      "api": "DX12",
+      "performance": "Game Ready WHQL recente (WDDM 3.2)",
+      "consistency": "Ramo Studio / WHQL maduro após hotfixes iniciais",
+      "latency": "Reflex nativo no jogo (evitar Ultra forçado se GPU 99% sem Reflex)",
+      "stability": "Studio WHQL validado para geração Turing/Ampere/Ada/Blackwell",
+      "limitations": "Validar no PresentMon por jogo; driver ideal varia por geração."
+    },
+    {
+      "vendor": "AMD",
+      "cpuPairing": "AMD Ryzen + Radeon (SAM / ReBAR)",
+      "api": "DX12",
+      "performance": "Adrenalin WHQL com SAM ativo na BIOS",
+      "consistency": "WHQL consolidado após compilação de shaders",
+      "latency": "Anti-Lag 2 nativo no título quando suportado",
+      "stability": "Adrenalin WHQL / PRO Edition",
+      "limitations": "Limpeza de shader cache gera stutter temporário na primeira passagem."
+    },
+    {
+      "vendor": "Intel",
+      "cpuPairing": "Intel Core / Core Ultra + Intel Arc",
+      "api": "DX11",
+      "performance": "Intel Arc Game On recente (tradutor DX11 otimizado)",
+      "consistency": "WHQL recente com Resizable BAR obrigatório",
+      "latency": "XeLL nativo quando suportado",
+      "stability": "Último WHQL validado via Intel Graphics Software",
+      "limitations": "Sem ReBAR ativo há perda expressiva em Intel Arc."
+    }
+  ]
+}

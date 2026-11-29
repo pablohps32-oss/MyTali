@@ -1,0 +1,43 @@
+# My Tali
+
+Diagnóstico e otimização do Windows 11 x64, desenvolvido por **Pablo H. P. Silva (Sable)**.
+
+O projeto está disponível como código aberto sob **GNU GPL v3.0 (GPL-3.0-only)**. Consulte [LICENSE](LICENSE), [autoria](INTELLECTUAL_PROPERTY.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md).
+
+## Recursos
+
+- Inventário de hardware e leitura de telemetria, com identificação da fonte do clock da CPU.
+- Catálogo com **89 definições** de otimização. Compatibilidade, estado e executores disponíveis determinam quais podem ser aplicadas; o catálogo não significa 89 ações executáveis em qualquer computador.
+- **Otimização completa**: prévia, seleção, confirmação consolidada, execução sequencial e interrupção entre ajustes.
+- **Revisão manual** para decidir sobre os ajustes individualmente.
+- Simulação, Broker administrativo separado, verificações de integridade e histórico de reversão.
+- Quarentena com restauração, exclusão de itens selecionados e resultados de falhas individuais.
+
+## Estado do projeto
+
+Esta é a publicação da fonte de desenvolvimento **3.2.1**. Ainda não há uma release com assinatura pública aprovada. Compilar ou baixar a fonte não elimina bloqueios do Smart App Control. Não desative proteções do Windows para executar uma build desconhecida.
+
+O catálogo e os coletores originais foram preservados. Na comparação local anterior à publicação, as 89 definições e os mesmos 33 identificadores com executor habilitado corresponderam ao aplicativo original. Os demais itens mantêm as restrições existentes. As amostras de clock foram semelhantes entre original e corrigido, mas não certificam precisão física por núcleo ou do overclock.
+
+Os testes locais anteriores tiveram 596 aprovações em 598 casos sem a categoria Integration. Duas falhas também foram reproduzidas na base original: migração de diário legado em contexto restrito e evidência histórica de release ausente. O repositório público inicia um novo registro de validação com os gates de release pendentes; não incorpora dados pessoais nem relatórios de hardware do autor. Consulte [VALIDATION.md](VALIDATION.md) e o resultado atual do [CI](https://github.com/pablohps32-oss/MyTali/actions).
+
+## Compilar e testar
+
+Requisitos: Windows 11 x64 e SDK .NET indicado em `global.json`.
+
+```powershell
+dotnet restore dotnet/ProjectThalita.sln
+dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1
+$env:THALITA_REPO_ROOT = (Get-Location).Path
+& ./dotnet/tests/Thalita.Tests/bin/Release/net10.0-windows/Thalita.Tests.exe -trait- 'Category=Integration'
+```
+
+Uma build sem assinatura e sem o hash esperado do Broker permanece limitada pelos controles de segurança. Não remova esses controles para fazer testes. Os testes Integration exigem avaliação separada em ambiente descartável. Veja [BUILD_WINDOWS.md](BUILD_WINDOWS.md).
+
+## Code signing policy
+
+Consulte [SIGNING.md](SIGNING.md). A assinatura gratuita para projetos open source é um objetivo sujeito à análise do provedor. Não existe aprovação ou certificado público concedido ao My Tali neste momento.
+
+## Privacidade e contribuição
+
+Leia [PRIVACY.md](PRIVACY.md), [CONTRIBUTING.md](CONTRIBUTING.md) e [SECURITY.md](SECURITY.md). Ao abrir um relato de teste, remova nomes de usuário, caminhos pessoais, números de série e outros identificadores. Nenhuma otimização possui garantia de aumento de FPS ou redução de latência.
