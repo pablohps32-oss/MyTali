@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "product": "My Tali",
-  "version": "3.2.1",
-  "updatedAt": "2026-11-29",
+  "version": "3.2.2",
+  "updatedAt": "2026-12-01",
   "gates": [
     {
       "id": "AutomatedTests",

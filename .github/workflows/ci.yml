@@ -25,6 +25,17 @@ jobs:
         run: dotnet restore dotnet/ProjectThalita.sln -m:1
       - name: Build
         run: dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false
+      - name: Build package verification tool
+        run: dotnet build tools/PackageVerifier/PackageVerifier.csproj -c Release -m:1 -p:UseSharedCompilation=false
+      - name: Validate beta script syntax on Windows PowerShell 5.1
+        shell: powershell
+        run: |
+          Get-ChildItem installer/beta/*.ps1 | ForEach-Object {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors) { throw ($errors | Out-String) }
+          }
       - name: Run non-integration tests
         shell: pwsh
         env:

@@ -1,0 +1,16 @@
+MY TALI 3.2.2 BETA 1
+
+Versao de testes para Windows 11 x64.
+
+Assinatura de teste local: esta beta pode ser bloqueada pelo Smart App Control ou pelas verificacoes de confianca em outro computador. Nao possui certificado publico aprovado.
+
+O instalador inclui o runtime necessario e nao aplica otimizacoes durante a instalacao. Comece em Simulacao e revise o diagnostico e cada ajuste selecionado.
+
+Leitura de clock, interface, instalacao e recuperacao ainda precisam de testes reais em mais computadores. Nao ha promessa de ganho de FPS ou reducao de latencia.
+
+Download, instrucoes e resultados de validacao:
+https://github.com/pablohps32-oss/MyTali
+
+Relatos de teste sao voluntarios. Remova nomes, caminhos pessoais e numeros de serie de qualquer anexo.
+
+Codigo original GPL-3.0-only. Consulte LICENSE e THIRD_PARTY_NOTICES.md.

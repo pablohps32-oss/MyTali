@@ -1,0 +1,56 @@
+name: Relato de teste
+description: Informe se a instalação, o diagnóstico e os recursos funcionaram no seu computador.
+title: '[Teste] '
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: 'Obrigado por testar. O envio é voluntário. Não anexe nomes de usuário, caminhos pessoais, números de série, credenciais ou o conteúdo da quarentena.'
+  - type: input
+    id: version
+    attributes:
+      label: Versão do My Tali
+      placeholder: 'Ex.: 3.2.2 Beta 1'
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Versão do Windows e arquitetura
+      placeholder: 'Ex.: Windows 11 24H2 x64'
+    validations:
+      required: true
+  - type: dropdown
+    id: stage
+    attributes:
+      label: Em que etapa ocorreu?
+      options:
+        - Download
+        - Bloqueio pelo Windows
+        - Instalação ou abertura
+        - Diagnóstico ou clock
+        - Simulação ou revisão de ajustes
+        - Aplicação real ou reversão
+        - Quarentena
+        - Outro
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Resultado observado e passos para reproduzir
+      description: Inclua a mensagem exata e diferencie o esperado do observado.
+    validations:
+      required: true
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware e comparação, se relevante
+      description: Modelos de CPU e GPU, memória e método da medição; omita identificadores únicos.
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacidade
+      options:
+        - label: Revisei os dados e removi informações pessoais antes de enviar.
+          required: true

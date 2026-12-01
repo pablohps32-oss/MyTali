@@ -2,7 +2,7 @@
 
 ## Estado
 
-O My Tali não possui assinatura pública aprovada. Certificados locais de teste não conferem confiança pública e não são redistribuídos neste repositório. O projeto pretende solicitar avaliação ao programa da SignPath Foundation, sem garantia de aceitação. Nenhuma atribuição de patrocínio ou aprovação deve ser exibida antes de ser verdadeira.
+O My Tali não possui assinatura pública aprovada. Certificados locais de teste não conferem confiança pública e não são redistribuídos neste repositório. A solicitação ao programa da SignPath Foundation foi recusada em novembro de 2026 por falta de sinais de adoção e histórico públicos. Uma nova avaliação depende de reconhecimento e atividade sustentados. A beta local não representa aprovação desse provedor. Nenhuma atribuição de patrocínio ou aprovação deve ser exibida antes de ser verdadeira.
 
 ## Responsabilidades
 
