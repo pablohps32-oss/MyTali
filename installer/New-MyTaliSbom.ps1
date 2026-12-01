@@ -1,10 +1,15 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string[]]$DependencyFile,
-    [Parameter(Mandatory)][string]$OutputPath
+    [Parameter(Mandatory)][string]$OutputPath,
+    [string]$ProductVersion
 )
 
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($ProductVersion)) {
+    [xml]$versionProps = Get-Content -LiteralPath (Join-Path (Split-Path -Parent $PSScriptRoot) 'ProductVersion.props') -Raw
+    $ProductVersion = [string]$versionProps.Project.PropertyGroup.MyTaliVersion
+}
 $componentMap = [System.Collections.Generic.SortedDictionary[string,object]]::new([StringComparer]::OrdinalIgnoreCase)
 foreach ($path in $DependencyFile) {
     $fullPath = [System.IO.Path]::GetFullPath($path)
@@ -41,8 +46,8 @@ $bom = [ordered]@{
         component = [ordered]@{
             type = 'application'
             name = 'My Tali'
-            version = '3.2.0'
-            'bom-ref' = 'MyTali-3.2.0'
+            version = $ProductVersion
+            'bom-ref' = ('MyTali-' + $ProductVersion)
         }
     }
     components = @($componentMap.Values)

@@ -11,7 +11,9 @@ public sealed record SignedUpdateTrustPolicy(
     IReadOnlySet<string> AllowedHosts,
     IReadOnlyDictionary<string, string> PublicKeysById,
     string CurrentVersion,
-    string ExpectedPublisherThumbprint);
+    string ExpectedPublisherThumbprint,
+    string Channel = "stable",
+    IReadOnlySet<string>? AdditionalPublisherThumbprints = null);
 
 public sealed record SignedUpdateManifest(
     string Version,
@@ -38,7 +40,7 @@ public static class SignedUpdateManifestVerifier
         ArgumentNullException.ThrowIfNull(policy);
         if (envelopeBytes.Length is <= 0 or > MaximumEnvelopeBytes)
             throw new InvalidDataException("O manifesto excede o limite permitido ou está vazio.");
-        if (!TryParseVersion(policy.CurrentVersion, out Version? current))
+        if (!ReleaseVersion.TryParse(policy.CurrentVersion, out ReleaseVersion? current))
             throw new InvalidDataException("A versão atual do aplicativo está inválida.");
         if (!TryNormalizeThumbprint(policy.ExpectedPublisherThumbprint, out string expectedPublisher))
             throw new InvalidDataException("O thumbprint do instalador não está configurado corretamente.");
@@ -85,10 +87,12 @@ public static class SignedUpdateManifestVerifier
         if (data.GetProperty("schemaVersion").GetInt32() != 1)
             throw new InvalidDataException("Versão do payload de atualização não suportada.");
 
-        string versionText = RequiredString(data, "version", 32);
-        string minimumText = RequiredString(data, "minimumVersion", 32);
-        if (!TryParseVersion(versionText, out Version? target) || !TryParseVersion(minimumText, out Version? minimum))
+        string versionText = RequiredString(data, "version", 128);
+        string minimumText = RequiredString(data, "minimumVersion", 128);
+        if (!ReleaseVersion.TryParse(versionText, out ReleaseVersion? target) || !ReleaseVersion.TryParse(minimumText, out ReleaseVersion? minimum))
             throw new InvalidDataException("O manifesto contém uma versão inválida.");
+        if (policy.Channel is not ("stable" or "beta") || (target.IsPrerelease && policy.Channel != "beta"))
+            throw new InvalidDataException("Esta versão não pertence ao canal selecionado.");
         if (target.CompareTo(current) < 0)
             throw new InvalidDataException("O manifesto tenta instalar uma versão anterior à atual.");
         if (minimum.CompareTo(current) > 0)
@@ -103,7 +107,9 @@ public static class SignedUpdateManifestVerifier
 
         Uri downloadUri = ValidateHttpsUrl(RequiredString(data, "downloadUrl", 2048), policy.AllowedHosts);
         string publisher = NormalizeThumbprint(RequiredString(data, "publisherThumbprint", 80));
-        if (!string.Equals(publisher, expectedPublisher, StringComparison.Ordinal))
+        if (!string.Equals(publisher, expectedPublisher, StringComparison.Ordinal) &&
+            !(policy.AdditionalPublisherThumbprints?.Any(item =>
+                TryNormalizeThumbprint(item, out string normalized) && normalized == publisher) ?? false))
             throw new InvalidDataException("O manifesto não corresponde ao thumbprint Authenticode fixado no aplicativo.");
         string expiryText = RequiredString(data, "expiresUtc", 64);
         if (!DateTimeOffset.TryParse(expiryText, CultureInfo.InvariantCulture,

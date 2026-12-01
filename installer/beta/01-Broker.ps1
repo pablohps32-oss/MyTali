@@ -14,7 +14,7 @@ $brokerDir = Join-Path $run 'broker';
 $payload = Join-Path $run 'payload';
 [xml]$props = Get-Content -LiteralPath (Join-Path $root 'ProductVersion.props') -Raw;
 $version = [string]$props.Project.PropertyGroup.MyTaliVersion;
-if ($version -ne '3.2.2') { throw 'This beta recipe requires source version 3.2.2' };
+if ($version -notmatch '^\d+\.\d+\.\d+$' -or !([string]$props.Project.PropertyGroup.MyTaliReleaseVersion).StartsWith($version + '-beta.')) { throw 'Numeric and beta release versions do not match' };
 & dotnet restore 'dotnet\src\Thalita.UI\Thalita.UI.csproj' -r win-x64 -p:SelfContained=true -p:NuGetAudit=false -m:1;
 if ($LASTEXITCODE -ne 0) { throw 'Restore failed' };
 & dotnet publish 'dotnet\src\Thalita.Broker\Thalita.Broker.csproj' --no-restore -c Release -r win-x64 --self-contained true -m:1 -p:UseSharedCompilation=false ('-p:BrokerSignerThumbprint=' + $thumb) -o $brokerDir;

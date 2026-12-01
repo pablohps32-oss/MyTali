@@ -255,6 +255,7 @@ public partial class MainWindow : Window
             StartTrayMetricsMonitoring();
             await InitializeDesktopAsync();
             StartBackgroundMonitoring();
+            await InitializeUpdatesAsync();
         };
     }
 
@@ -2869,147 +2870,7 @@ public partial class MainWindow : Window
             "“A sabedoria é a coisa principal; adquire pois sabedoria; emprega tudo o que possuis na aquisição do entendimento.”");
         AddSectionCard("Sobre os dados", "O consultor e os relatórios são processados localmente. O aplicativo não envia automaticamente informações do computador para servidores.");
 
-        SignedUpdateTrustPolicy? updatePolicy = TryGetUpdateTrustPolicy(out string updatePolicyStatus);
-        AddSectionCardWithButton("Atualização iniciada por você",
-            updatePolicy is null
-                ? $"Atualizações estão desativadas nesta compilação porque faltam parâmetros de confiança de publicação. {updatePolicyStatus}"
-                : "A verificação só começa quando você clicar. O servidor de atualização receberá a conexão e poderá ver seu endereço IP; nenhum dado de hardware é enviado.",
-            "Verificar atualizações (conecta à internet)",
-            updatePolicy is null ? null : CheckForUpdatesAsync);
-    }
-
-    private static SignedUpdateTrustPolicy? TryGetUpdateTrustPolicy(out string status)
-    {
-        var assembly = typeof(MainWindow).Assembly;
-        string manifestUrl = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdateManifestUrl");
-        string hostText = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdateAllowedHosts");
-        string primaryId = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdatePrimaryKeyId");
-        string primaryKey = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdatePrimaryPublicKeySpki");
-        string rotationId = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdateRotationKeyId");
-        string rotationKey = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdateRotationPublicKeySpki");
-        string publisher = BrokerExecutableTrustVerifier.GetAssemblyMetadata(assembly, "MyTali.UpdateInstallerThumbprint");
-        var missing = new List<string>();
-        if (string.IsNullOrWhiteSpace(manifestUrl)) missing.Add("URL do manifesto");
-        if (string.IsNullOrWhiteSpace(hostText)) missing.Add("host permitido");
-        if (string.IsNullOrWhiteSpace(primaryId) || string.IsNullOrWhiteSpace(primaryKey)) missing.Add("chave pública principal");
-        if (string.IsNullOrWhiteSpace(publisher)) missing.Add("thumbprint Authenticode do instalador");
-        if (missing.Count > 0)
-        {
-            status = "Parâmetros ausentes: " + string.Join(", ", missing) + ".";
-            return null;
-        }
-        if (!IsSafeUpdateKeyId(primaryId) || (!string.IsNullOrWhiteSpace(rotationId) && !IsSafeUpdateKeyId(rotationId)) ||
-            (string.IsNullOrWhiteSpace(rotationId) != string.IsNullOrWhiteSpace(rotationKey)))
-        {
-            status = "Os identificadores das chaves de atualização estão incompletos ou inválidos.";
-            return null;
-        }
-
-        string[] hostValues = hostText.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
-        if (hostValues.Length == 0 || hostValues.Any(host => host.Contains('/') || host.Contains(':') || host.Contains('@')))
-        {
-            status = "A lista de hosts permitidos está inválida.";
-            return null;
-        }
-        var hosts = new HashSet<string>(hostValues, StringComparer.OrdinalIgnoreCase);
-        var keys = new Dictionary<string, string>(StringComparer.Ordinal)
-        {
-            [primaryId] = primaryKey
-        };
-        if (!string.IsNullOrWhiteSpace(rotationId)) keys.Add(rotationId, rotationKey);
-        string currentVersion = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? string.Empty;
-        try
-        {
-            _ = SignedUpdateManifestVerifier.ValidateManifestUri(manifestUrl, hosts);
-            if (!BrokerExecutableTrustVerifier.TryNormalizeThumbprint(publisher, out _))
-                throw new InvalidDataException("Thumbprint inválido.");
-        }
-        catch (Exception ex) when (ex is InvalidDataException or ArgumentException)
-        {
-            status = "A configuração de atualização não passou na validação local.";
-            return null;
-        }
-
-        status = "Configuração de atualização presente.";
-        return new SignedUpdateTrustPolicy(manifestUrl, hosts, keys, currentVersion, publisher);
-    }
-
-    private static bool IsSafeUpdateKeyId(string value) => value.Length is > 0 and <= 64 &&
-        value.All(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_' or '.');
-
-    private async Task CheckForUpdatesAsync()
-    {
-        SignedUpdateTrustPolicy? policy = TryGetUpdateTrustPolicy(out string configStatus);
-        if (policy is null)
-        {
-            MessageBox.Show(this, configStatus, "My Tali — atualização indisponível", MessageBoxButton.OK, MessageBoxImage.Information);
-            return;
-        }
-
-        MessageBoxResult networkConsent = MessageBox.Show(this,
-            "O My Tali vai consultar o servidor de atualizações agora. O servidor poderá ver o endereço IP desta conexão. Nenhum dado de hardware será enviado. Deseja continuar?",
-            "My Tali — verificar atualização", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
-        if (networkConsent != MessageBoxResult.Yes) return;
-
-        TxtLockStatus.Text = "Consultando atualização solicitada…";
-        try
-        {
-            using var updateClient = new SignedUpdateClient();
-            SignedUpdateManifest manifest = await updateClient.CheckAsync(policy, DateTimeOffset.UtcNow);
-            if (!manifest.IsUpdateAvailable)
-            {
-                TxtLockStatus.Text = "O My Tali já está na versão mais recente publicada.";
-                MessageBox.Show(this, "Não há uma versão mais recente disponível.", "My Tali — atualização", MessageBoxButton.OK, MessageBoxImage.Information);
-                AppendLog("[Atualização] Consulta manual concluída; nenhuma atualização disponível.");
-                return;
-            }
-
-            string summary = $"Nova versão: {manifest.Version}\nVersão instalada: {policy.CurrentVersion}\nTamanho: {manifest.SizeBytes:N0} bytes\n\n{manifest.Notes}\n\nDeseja baixar o instalador verificado?";
-            if (MessageBox.Show(this, summary, "My Tali — atualização encontrada", MessageBoxButton.YesNo,
-                    MessageBoxImage.Information, MessageBoxResult.No) != MessageBoxResult.Yes)
-                return;
-
-            TxtLockStatus.Text = "Baixando e verificando o instalador…";
-            using VerifiedUpdateInstaller installer = await updateClient.DownloadAndVerifyAsync(manifest, policy.AllowedHosts);
-            if (MessageBox.Show(this,
-                    $"O instalador da versão {manifest.Version} passou pela verificação de tamanho, SHA-256 e Authenticode. Deseja iniciá-lo agora? O Windows exibirá o UAC.",
-                    "My Tali — confirmar instalação", MessageBoxButton.YesNo, MessageBoxImage.Warning,
-                    MessageBoxResult.No) != MessageBoxResult.Yes)
-            {
-                installer.DeleteAfterTrustLeaseIsReleased();
-                TxtLockStatus.Text = "Instalação cancelada; o arquivo temporário foi removido quando possível.";
-                return;
-            }
-
-            try
-            {
-                Process.Start(new ProcessStartInfo(installer.InstallerPath)
-                {
-                    UseShellExecute = true,
-                    Verb = "runas",
-                    WorkingDirectory = Path.GetDirectoryName(installer.InstallerPath)!
-                });
-                TxtLockStatus.Text = "Instalador iniciado. O UAC e a instalação são controlados pelo Windows.";
-                AppendLog($"[Atualização] Instalador verificado da versão {manifest.Version} iniciado pelo usuário.");
-            }
-            catch (Win32Exception ex) when (ex.NativeErrorCode == 1223)
-            {
-                installer.DeleteAfterTrustLeaseIsReleased();
-                TxtLockStatus.Text = "Instalação cancelada no UAC; nenhum instalador foi iniciado.";
-                AppendLog("[Atualização] Instalação cancelada no UAC.");
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            TxtLockStatus.Text = "Verificação de atualização cancelada.";
-        }
-        catch (Exception ex)
-        {
-            TxtLockStatus.Text = "Não foi possível verificar a atualização. Nenhuma instalação foi iniciada.";
-            AppendLog($"[Atualização] Falha na consulta ou validação ({ex.GetType().Name}).");
-            MessageBox.Show(this, "O manifesto, o download ou a assinatura não puderam ser validados. Nenhum instalador foi iniciado.",
-                "My Tali — atualização recusada", MessageBoxButton.OK, MessageBoxImage.Warning);
-        }
+        RenderUpdateSection();
     }
 
     private void RenderMoreToolsView()
@@ -4954,7 +4815,7 @@ public partial class MainWindow : Window
         modePicker.ToolTip = "Multi-core utiliza os processadores lógicos disponíveis nesta sessão.";
         selectors.Children.Add(modePicker);
 
-        var runKindPicker = new ComboBox { Width = 250, Margin = new Thickness(0, 0, 8, 8) };
+        var runKindPicker = new ComboBox{ Width = 250, Margin = new Thickness(0, 0, 8, 8) };
         runKindPicker.Items.Add(new ComboBoxItem { Content = "Uma passada completa", Tag = CpuPathTracingRunKind.SinglePass });
         runKindPicker.Items.Add(new ComboBoxItem { Content = "Sustentado · 10 minutos", Tag = CpuPathTracingRunKind.Sustained });
         runKindPicker.SelectedIndex = 0;

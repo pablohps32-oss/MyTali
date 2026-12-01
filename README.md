@@ -1,14 +1,16 @@
 # My Tali
 
-[![Baixar My Tali para Windows 11 x64](docs/assets/download-windows.svg)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.2-beta.1/MyTali-Setup-x64.exe)
+[![Baixar My Tali para Windows 11 x64](docs/assets/download-windows.svg)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.1/MyTali-Setup-x64.exe)
 
-**[Baixar o instalador (.exe)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.2-beta.1/MyTali-Setup-x64.exe)** · [Instruções de instalação](DOWNLOAD.md) · [Outras versões](https://github.com/pablohps32-oss/MyTali/releases) · [Relatar um teste](https://github.com/pablohps32-oss/MyTali/issues/new?template=test-report.yml)
+**[Baixar o instalador (.exe)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.1/MyTali-Setup-x64.exe)** · [Instruções de instalação](DOWNLOAD.md) · [Outras versões](https://github.com/pablohps32-oss/MyTali/releases) · [Relatar um teste](https://github.com/pablohps32-oss/MyTali/issues/new?template=test-report.yml)
 
-**Beta 3.2.2 para testes, com assinatura local.** Pode ser bloqueada pelo Smart App Control em outro PC. Não possui assinatura pública aprovada. O instalador inclui o runtime e não aplica ajustes automaticamente. Veja as [limitações da beta](DOWNLOAD.md#assinatura-desta-beta). Para instalar, use o arquivo `MyTali-Setup-x64.exe`; os arquivos “Source code” são para desenvolvedores.
+**Beta 3.2.3 para testes, com assinatura local.** Pode ser bloqueada pelo Smart App Control em outro PC. Não possui assinatura pública aprovada. O instalador inclui o runtime e não aplica ajustes automaticamente. Veja as [limitações da beta](DOWNLOAD.md#assinatura-desta-beta). Para instalar, use o arquivo `MyTali-Setup-x64.exe`; os arquivos “Source code” são para desenvolvedores.
 
 Diagnóstico e otimização do Windows 11 x64, desenvolvido por **Pablo H. P. Silva (Sable)**.
 
 O projeto está disponível como código aberto sob **GNU GPL v3.0 (GPL-3.0-only)**. Consulte [LICENSE](LICENSE), [autoria](INTELLECTUAL_PROPERTY.md) e [avisos de terceiros](THIRD_PARTY_NOTICES.md).
+
+Consulte [Atualizações pelo GitHub](UPDATES.md), [Novidades](NOVIDADES.md) e a [matriz de testes reais](TEST_MATRIX.md).
 
 ## Recursos
 
@@ -21,7 +23,7 @@ O projeto está disponível como código aberto sob **GNU GPL v3.0 (GPL-3.0-only
 
 ## Estado do projeto
 
-Esta é a publicação da fonte da beta **3.2.2**. Ainda não há uma release com assinatura pública aprovada. Compilar ou baixar a fonte não elimina bloqueios do Smart App Control. Não desative proteções do Windows para executar uma build desconhecida.
+Esta é a publicação da fonte da beta **3.2.3**. Ainda não há uma release com assinatura pública aprovada. Compilar ou baixar a fonte não elimina bloqueios do Smart App Control. Não desative proteções do Windows para executar uma build desconhecida.
 
 O catálogo e os coletores originais foram preservados. Na comparação local anterior à publicação, as 89 definições e os mesmos 33 identificadores com executor habilitado corresponderam ao aplicativo original. Os demais itens mantêm as restrições existentes. As amostras de clock foram semelhantes entre original e corrigido, mas não certificam precisão física por núcleo ou do overclock.
 

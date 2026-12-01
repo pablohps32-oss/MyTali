@@ -1,0 +1,50 @@
+name: Prepare beta release
+on:
+  workflow_run:
+    workflows: [Windows source validation]
+    types: [completed]
+permissions:
+  contents: read
+concurrency:
+  group: prepare-beta-release
+  cancel-in-progress: false
+jobs:
+  draft:
+    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: windows-2022
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Create draft for validated beta source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ github.event.workflow_run.head_sha }}
+          VALIDATION_RUN: ${{ github.event.workflow_run.html_url }}
+        run: |
+          [xml]$props = Get-Content ProductVersion.props -Raw
+          $version = [string]$props.Project.PropertyGroup.MyTaliReleaseVersion
+          if ($version -notmatch '^\d+\.\d+\.\d+-beta\.\d+$') { throw 'This workflow only prepares beta drafts' }
+          $tag = 'v' + $version
+          $existing = & gh release view $tag --json tagName 2>$null
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Release already exists; existing files and tag preserved.'; exit 0 }
+          $lines = @(
+            '## Baixar e instalar',
+            ('[Baixar MyTali-Setup-x64.exe](https://github.com/' + $env:GITHUB_REPOSITORY + '/releases/download/' + $tag + '/MyTali-Setup-x64.exe)'),
+            '',
+            'Beta para Windows 11 x64. Assinatura de teste local; o Windows pode bloquear em outro computador. Nenhuma otimização é aplicada durante a instalação.',
+            '',
+            ('Fonte correspondente: ' + $env:SOURCE_COMMIT),
+            ('Validação automatizada: ' + $env:VALIDATION_RUN),
+            '',
+            'Rascunho: anexar o instalador assinado, manifesto de atualização, descritor público, hashes, SBOM e relatório antes de publicar. A compilação não comprova testes reais de instalação ou hardware.',
+            '',
+            '[Instruções](../../blob/main/DOWNLOAD.md) · [Novidades](../../blob/main/NOVIDADES.md)'
+          )
+          $lines | Set-Content -LiteralPath release-notes.txt -Encoding utf8
+          & gh release create $tag --draft --prerelease --target $env:SOURCE_COMMIT --title ('My Tali ' + $version + ' — Windows 11 x64') --notes-file release-notes.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Failed to prepare draft release' }

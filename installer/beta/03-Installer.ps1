@@ -2,6 +2,7 @@ $ErrorActionPreference = 'Stop';
 $root = [IO.Path]::GetFullPath($env:MYTALI_BETA_ROOT);
 Set-Location -LiteralPath $root;
 $build = Get-Content -LiteralPath (Join-Path $root 'artifacts\beta-local\latest.json') -Raw | ConvertFrom-Json;
+[xml]$props = Get-Content -LiteralPath (Join-Path $root 'ProductVersion.props') -Raw;
 $output = Join-Path $build.Run 'release';
 & $env:MYTALI_BETA_ISCC ('/DMyAppVersion=' + $build.Version) '/DMyOutputBaseFilename=MyTali-Setup-x64' ('/DMyDistDir=' + $build.Payload) ('/O' + $output) (Join-Path $root 'installer\MyTaliBeta.iss');
 if ($LASTEXITCODE -ne 0) { throw 'Beta installer compilation failed' };
@@ -14,6 +15,6 @@ if ($sig.Status -ne 'Valid' -or $sig.SignerCertificate.Thumbprint -ne $build.Sig
 $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash;
 [IO.File]::WriteAllText((Join-Path $output 'SHA256SUMS.txt'), $hash.ToLowerInvariant() + '  MyTali-Setup-x64.exe' + [Environment]::NewLine, [Text.Encoding]::ASCII);
 Copy-Item -LiteralPath (Join-Path $root 'BETA_NOTES.txt') -Destination (Join-Path $output 'LEIA-ME.txt') -Force;
-@{ Version = $build.Version; Tag = 'v3.2.2-beta.1'; SourceCommit = $build.SourceCommit; Installer = $installer; InstallerSHA256 = $hash; Payload = $build.Payload; PayloadFiles = $manifest.Count; BrokerSHA256 = $build.BrokerHash; Signer = $build.Signer; SignatureScope = 'Local test only; no public trust'; ProtectedOperationsApplied = $false; ProductionReleaseGates = 'Pending; beta packaging only'; CreatedAt = (Get-Date).ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'artifacts\beta-local\distribution-receipt.json') -Encoding UTF8;
+@{ Version = $build.Version; Tag = ('v' + [string]$props.Project.PropertyGroup.MyTaliReleaseVersion); SourceCommit = $build.SourceCommit; Installer = $installer; InstallerSHA256 = $hash; Payload = $build.Payload; PayloadFiles = $manifest.Count; BrokerSHA256 = $build.BrokerHash; Signer = $build.Signer; SignatureScope = 'Local test only; no public trust'; ProtectedOperationsApplied = $false; ProductionReleaseGates = 'Pending; beta packaging only'; CreatedAt = (Get-Date).ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'artifacts\beta-local\distribution-receipt.json') -Encoding UTF8;
 Write-Host ('BETA INSTALLER CREATED: ' + $installer) -ForegroundColor Green;
 Write-Host 'Local test signature only. No optimizations applied and no Windows protection changed.';

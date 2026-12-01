@@ -17,6 +17,8 @@
     <ApplicationIcon>Assets\MyTali.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
+    <AssemblyMetadata Include="MyTali.ReleaseVersion" Value="$(MyTaliReleaseVersion)" />
+    <AssemblyMetadata Include="MyTali.UpdateNextInstallerThumbprint" Value="$(MyTaliUpdateNextInstallerThumbprint)" />
     <AssemblyMetadata Include="MyTali.BrokerExpectedSha256" Value="$(BrokerExpectedSha256)" />
     <AssemblyMetadata Include="MyTali.PublisherThumbprint" Value="$(BrokerSignerThumbprint)" />
     <AssemblyMetadata Include="MyTali.UpdateManifestUrl" Value="$(MyTaliUpdateManifestUrl)" />

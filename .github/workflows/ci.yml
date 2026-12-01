@@ -22,11 +22,16 @@ jobs:
         with:
           global-json-file: global.json
       - name: Restore
-        run: dotnet restore dotnet/ProjectThalita.sln -m:1
+        run: dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true
       - name: Build
         run: dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false
       - name: Build package verification tool
         run: dotnet build tools/PackageVerifier/PackageVerifier.csproj -c Release -m:1 -p:UseSharedCompilation=false
+      - name: Build release tools
+        run: dotnet build tools/ReleaseTools/ReleaseTools.csproj -c Release -m:1 -p:UseSharedCompilation=false
+      - name: Check preserved source baseline
+        shell: pwsh
+        run: ./installer/Test-PreservedSource.ps1
       - name: Validate beta script syntax on Windows PowerShell 5.1
         shell: powershell
         run: |
@@ -45,6 +50,12 @@ jobs:
           New-Item -ItemType Directory -Force -Path artifacts/reports | Out-Null
           & ./dotnet/tests/Thalita.Tests/bin/Release/net10.0-windows/Thalita.Tests.exe -trait- 'Category=Integration' -result-trx artifacts/reports/Tests.trx
           if ($LASTEXITCODE -ne 0) { throw "Tests failed: $LASTEXITCODE" }
+      - name: Record commit-bound validation evidence
+        shell: pwsh
+        run: |
+          [xml]$trx = Get-Content artifacts/reports/Tests.trx -Raw
+          $counters = $trx.TestRun.ResultSummary.Counters
+          @{ sourceCommit = $env:GITHUB_SHA; runUrl = ('https://github.com/' + $env:GITHUB_REPOSITORY + '/actions/runs/' + $env:GITHUB_RUN_ID); total = [int]$counters.total; passed = [int]$counters.passed; failed = [int]$counters.failed; sourceBuild = 'passed'; preservedSource = 'passed'; packageVerifierBuild = 'passed'; scriptSyntaxPowerShell51 = 'passed'; realInstallationUpgrade = 'pending'; hardwareCompatibility = 'pending'; publicAuthenticodeTrust = 'pending' } | ConvertTo-Json | Set-Content artifacts/reports/validation.json -Encoding utf8
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

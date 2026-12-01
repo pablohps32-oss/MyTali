@@ -7,6 +7,8 @@ using Thalita.Core;
 
 namespace Thalita.WindowsIntegration;
 
+public sealed record UpdateDownloadProgress(long ReceivedBytes, long TotalBytes);
+
 public sealed class VerifiedUpdateInstaller : IDisposable
 {
     private readonly BrokerExecutableTrustVerifier.TrustLease _trustLease;
@@ -59,18 +61,15 @@ public sealed class SignedUpdateClient : IDisposable
         DateTimeOffset nowUtc, CancellationToken cancellationToken = default)
     {
         Uri manifestUri = SignedUpdateManifestVerifier.ValidateManifestUri(policy.ManifestUrl, policy.AllowedHosts);
-        using var request = new HttpRequestMessage(HttpMethod.Get, manifestUri);
-        request.Headers.Accept.ParseAdd("application/json");
-        using HttpResponseMessage response = await _httpClient.SendAsync(request,
-            HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-        RejectRedirect(response);
+        using HttpResponseMessage response = await SendAsync(manifestUri, "application/json", cancellationToken).ConfigureAwait(false);
         response.EnsureSuccessStatusCode();
         byte[] body = await ReadBoundedAsync(response.Content, MaximumManifestBytes, cancellationToken).ConfigureAwait(false);
         return SignedUpdateManifestVerifier.Verify(body, policy, nowUtc);
     }
 
     public async Task<VerifiedUpdateInstaller> DownloadAndVerifyAsync(SignedUpdateManifest manifest,
-        IReadOnlySet<string> allowedHosts, CancellationToken cancellationToken = default)
+        IReadOnlySet<string> allowedHosts, CancellationToken cancellationToken = default,
+        IProgress<UpdateDownloadProgress>? progress = null)
     {
         ArgumentNullException.ThrowIfNull(manifest);
         _ = SignedUpdateManifestVerifier.ValidateManifestUri(manifest.DownloadUri.AbsoluteUri, allowedHosts);
@@ -83,10 +82,7 @@ public sealed class SignedUpdateClient : IDisposable
         string installerPath = Path.Combine(stagingDirectory, $"MyTali-Setup-{Guid.NewGuid():N}.exe");
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, manifest.DownloadUri);
-            using HttpResponseMessage response = await _httpClient.SendAsync(request,
-                HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
-            RejectRedirect(response);
+            using HttpResponseMessage response = await SendAsync(manifest.DownloadUri, "application/octet-stream", cancellationToken).ConfigureAwait(false);
             response.EnsureSuccessStatusCode();
             if (response.Content.Headers.ContentLength is long reportedLength && reportedLength != manifest.SizeBytes)
                 throw new InvalidDataException("O tamanho recebido não corresponde ao manifesto assinado.");
@@ -105,6 +101,7 @@ public sealed class SignedUpdateClient : IDisposable
                     if (total > manifest.SizeBytes || total > SignedUpdateManifestVerifier.MaximumInstallerBytes)
                         throw new InvalidDataException("O download excedeu o tamanho assinado ou o limite local.");
                     await destination.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+                    progress?.Report(new(total, manifest.SizeBytes));
                 }
                 await destination.FlushAsync(cancellationToken).ConfigureAwait(false);
                 destination.Flush(flushToDisk: true);
@@ -131,11 +128,42 @@ public sealed class SignedUpdateClient : IDisposable
         if (_ownsClient) _httpClient.Dispose();
     }
 
-    private static void RejectRedirect(HttpResponseMessage response)
+    private async Task<HttpResponseMessage> SendAsync(Uri original, string accept, CancellationToken cancellationToken)
     {
-        if ((int)response.StatusCode is >= 300 and < 400)
-            throw new InvalidDataException("Redirecionamentos são recusados durante a atualização.");
+        Uri current = original;
+        bool githubAsset = IsProjectReleaseAsset(original);
+        for (int hop = 0; ; hop++)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Get, current);
+            request.Headers.Accept.ParseAdd(accept);
+            request.Headers.UserAgent.ParseAdd("MyTali-UpdateCheck/1.0");
+            HttpResponseMessage response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken).ConfigureAwait(false);
+            if ((int)response.StatusCode is < 300 or >= 400) return response;
+            Uri? location = response.Headers.Location;
+            int status = (int)response.StatusCode;
+            response.Dispose();
+            if (!githubAsset || hop >= 3 || status is not (301 or 302 or 303 or 307 or 308) ||
+                location is null || !location.IsAbsoluteUri || !IsAllowedGitHubRedirect(location))
+                throw new InvalidDataException("Redirecionamento de atualização não autorizado.");
+            current = location;
+        }
     }
+
+    public static bool IsProjectReleaseAsset(Uri uri)
+    {
+        if (!SafeHttps(uri) || uri.Host != "github.com" || uri.Query.Length != 0) return false;
+        string prefix = "/" + GitHubUpdateCatalog.Repository + "/releases/download/";
+        if (!uri.AbsolutePath.StartsWith(prefix, StringComparison.Ordinal)) return false;
+        string[] parts = uri.AbsolutePath[prefix.Length..].Split('/');
+        return parts.Length == 2 && parts[0].StartsWith('v') && ReleaseVersion.TryParse(parts[0][1..], out _) &&
+            parts[1] is "MyTali-Setup-x64.exe" or "update-manifest.json";
+    }
+
+    // GitHub's CDN URLs contain short-lived signed query parameters. They are never persisted as feed URLs.
+    public static bool IsAllowedGitHubRedirect(Uri uri) => SafeHttps(uri) &&
+        uri.IdnHost is "release-assets.githubusercontent.com" or "objects.githubusercontent.com";
+    private static bool SafeHttps(Uri uri) => uri.IsAbsoluteUri && uri.Scheme == "https" && uri.Port == 443 &&
+        uri.UserInfo.Length == 0 && uri.Fragment.Length == 0 && !IPAddress.TryParse(uri.IdnHost, out _);
 
     private static async Task<byte[]> ReadBoundedAsync(HttpContent content, int maximumBytes, CancellationToken cancellationToken)
     {

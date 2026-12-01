@@ -13,3 +13,7 @@ Ainda são necessários testes reais de interface, instalação/atualização/de
 O GitHub compilou a fonte sem erros e executou 598 testes, com uma falha em ReadOnlyInventoryRunsAgainstTheLocalTaskScheduler. O runner contém tarefas na raiz do Agendador, inclusive de sua própria infraestrutura. O aplicativo lista essas tarefas como protegidas, mas o teste pressupunha que todo item listado teria caminho aceito para gerenciamento privilegiado. O teste foi corrigido para exigir que caminhos não gerenciáveis permaneçam protegidos, sem permissão de edição e com motivo informado. O comportamento de produção e a restrição de caminhos não foram alterados.
 
 Na cópia pública local, 597 de 598 testes passaram; a falha restante é a migração de diário legado no contexto restrito local. Os resultados atuais do CI devem ser consultados no commit correspondente, sem tratar uma execução anterior como validação da versão seguinte.
+
+## Beta 3.2.3: novo registro
+
+O CI gera `validation.json` e TRX vinculados ao commit. A receita local gera `release-validation.json`, hashes e SBOM vinculados aos binários. O ledger histórico não é promovido automaticamente: suas 29 linhas continuam sem aprovação de produção. Consulte [TEST_MATRIX.md](TEST_MATRIX.md) para os testes reais pendentes. A comparação de preservação de fonte inclui 23 arquivos de catálogo, coletores, Broker, executores e quarentena. Os recursos novos ficam restritos ao atualizador e à distribuição.
