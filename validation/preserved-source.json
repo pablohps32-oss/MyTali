@@ -3,95 +3,118 @@
   "files": [
     {
       "path": "dotnet/src/Thalita.Broker/app.manifest",
-      "sha256": "86b2f4749868bb6828060323798650785ef92f3c1691e7bb091a9ba23fd0571c"
+      "sha256": "86b2f4749868bb6828060323798650785ef92f3c1691e7bb091a9ba23fd0571c",
+      "normalizedSha256": "86b2f4749868bb6828060323798650785ef92f3c1691e7bb091a9ba23fd0571c"
     },
     {
       "path": "dotnet/src/Thalita.Broker/ApprovedSelection.cs",
-      "sha256": "d1fe2d0c80c44daa48569f2f53028c2707a382c44e80d352f306a214967b0029"
+      "sha256": "d1fe2d0c80c44daa48569f2f53028c2707a382c44e80d352f306a214967b0029",
+      "normalizedSha256": "d1fe2d0c80c44daa48569f2f53028c2707a382c44e80d352f306a214967b0029"
     },
     {
       "path": "dotnet/src/Thalita.Broker/BrokerRequestProtocol.cs",
-      "sha256": "e68703ad0a6ae9a1eab74b22240e05f63ed8f79d1d13c7fabb0887ab4e79f107"
+      "sha256": "e68703ad0a6ae9a1eab74b22240e05f63ed8f79d1d13c7fabb0887ab4e79f107",
+      "normalizedSha256": "e68703ad0a6ae9a1eab74b22240e05f63ed8f79d1d13c7fabb0887ab4e79f107"
     },
     {
       "path": "dotnet/src/Thalita.Broker/BrokerTimeoutPolicy.cs",
-      "sha256": "54d82db6b898fbeb0ef1b3cc2af4e75ede463b83724de9bf0ad18b78361ad30c"
+      "sha256": "54d82db6b898fbeb0ef1b3cc2af4e75ede463b83724de9bf0ad18b78361ad30c",
+      "normalizedSha256": "54d82db6b898fbeb0ef1b3cc2af4e75ede463b83724de9bf0ad18b78361ad30c"
     },
     {
       "path": "dotnet/src/Thalita.Broker/Program.cs",
-      "sha256": "fc0f5a502350294352b52c0e4cb0387f0a39eb0b3bf8e25062303f88ea5abcd0"
+      "sha256": "fc0f5a502350294352b52c0e4cb0387f0a39eb0b3bf8e25062303f88ea5abcd0",
+      "normalizedSha256": "fc0f5a502350294352b52c0e4cb0387f0a39eb0b3bf8e25062303f88ea5abcd0"
     },
     {
       "path": "dotnet/src/Thalita.Broker/RestorePointPolicies.cs",
-      "sha256": "f1232d1eb3fbc66322065bdbcfa787513713f13b1788e1bd788fbd863a4ffb37"
+      "sha256": "f1232d1eb3fbc66322065bdbcfa787513713f13b1788e1bd788fbd863a4ffb37",
+      "normalizedSha256": "f1232d1eb3fbc66322065bdbcfa787513713f13b1788e1bd788fbd863a4ffb37"
     },
     {
       "path": "dotnet/src/Thalita.Broker/RestrictedBroker.cs",
-      "sha256": "bf46e29df73f48febb42fee6fd429944851b1988eac9e514bd8217bde079b935"
+      "sha256": "bf46e29df73f48febb42fee6fd429944851b1988eac9e514bd8217bde079b935",
+      "normalizedSha256": "bf46e29df73f48febb42fee6fd429944851b1988eac9e514bd8217bde079b935"
     },
     {
       "path": "dotnet/src/Thalita.Broker/Thalita.Broker.csproj",
-      "sha256": "f9123e247430168f0b848b77989cc1e1e5f42953d15c05f7651b85a39650329d"
+      "sha256": "f9123e247430168f0b848b77989cc1e1e5f42953d15c05f7651b85a39650329d",
+      "normalizedSha256": "f9123e247430168f0b848b77989cc1e1e5f42953d15c05f7651b85a39650329d"
     },
     {
       "path": "dotnet/src/Thalita.Broker/WindowsPowerPlanSettings.cs",
-      "sha256": "a1566cb9875a4ab4b955cc5d8340c46f7807d564ba3c79ad0c6f2bad44c15507"
+      "sha256": "a1566cb9875a4ab4b955cc5d8340c46f7807d564ba3c79ad0c6f2bad44c15507",
+      "normalizedSha256": "a1566cb9875a4ab4b955cc5d8340c46f7807d564ba3c79ad0c6f2bad44c15507"
     },
     {
       "path": "dotnet/src/Thalita.Core/CatalogRepository.cs",
-      "sha256": "3d9eca6de12a7194d65128672ea3ebd464152a70a8a03d5d5dff469bab2c572f"
+      "sha256": "3d9eca6de12a7194d65128672ea3ebd464152a70a8a03d5d5dff469bab2c572f",
+      "normalizedSha256": "3d9eca6de12a7194d65128672ea3ebd464152a70a8a03d5d5dff469bab2c572f"
     },
     {
       "path": "dotnet/src/Thalita.Core/CpuClockTelemetry.cs",
-      "sha256": "dfe528214eed4938441e9a86f31d29bffdb611f4843b52f9ffe0da112c280558"
+      "sha256": "dfe528214eed4938441e9a86f31d29bffdb611f4843b52f9ffe0da112c280558",
+      "normalizedSha256": "dfe528214eed4938441e9a86f31d29bffdb611f4843b52f9ffe0da112c280558"
     },
     {
       "path": "dotnet/src/Thalita.Core/ExmCatalog.cs",
-      "sha256": "ae7dc948755e49ec47955508644908a5af228df9fb573ff11d188383872f09be"
+      "sha256": "ae7dc948755e49ec47955508644908a5af228df9fb573ff11d188383872f09be",
+      "normalizedSha256": "ae7dc948755e49ec47955508644908a5af228df9fb573ff11d188383872f09be"
     },
     {
       "path": "dotnet/src/Thalita.Core/HardwareSensors.cs",
-      "sha256": "43d7f06ce7589041bdcff5385d492f2bd681b3e0673f2c8fef303725f03990e5"
+      "sha256": "43d7f06ce7589041bdcff5385d492f2bd681b3e0673f2c8fef303725f03990e5",
+      "normalizedSha256": "43d7f06ce7589041bdcff5385d492f2bd681b3e0673f2c8fef303725f03990e5"
     },
     {
       "path": "dotnet/src/Thalita.SecurityCore/LocalActivityHistoryStore.cs",
-      "sha256": "4a0f3d10b5fd658a6bcc960f06629fc2ea416878246b8b7afe167fa9950b13f5"
+      "sha256": "4a0f3d10b5fd658a6bcc960f06629fc2ea416878246b8b7afe167fa9950b13f5",
+      "normalizedSha256": "4a0f3d10b5fd658a6bcc960f06629fc2ea416878246b8b7afe167fa9950b13f5"
     },
     {
       "path": "dotnet/src/Thalita.SecurityCore/SecurityCore.cs",
-      "sha256": "b745755a3e81619ffbf105e192fd26466d18976f03bf0f60e390526b6abb63b7"
+      "sha256": "b745755a3e81619ffbf105e192fd26466d18976f03bf0f60e390526b6abb63b7",
+      "normalizedSha256": "b745755a3e81619ffbf105e192fd26466d18976f03bf0f60e390526b6abb63b7"
     },
     {
       "path": "dotnet/src/Thalita.SecurityCore/Thalita.SecurityCore.csproj",
-      "sha256": "4a73ff886d181a5591aa5dbe764bcc953b58723d96a9b46d76ad885a8a496efb"
+      "sha256": "4a73ff886d181a5591aa5dbe764bcc953b58723d96a9b46d76ad885a8a496efb",
+      "normalizedSha256": "4a73ff886d181a5591aa5dbe764bcc953b58723d96a9b46d76ad885a8a496efb"
     },
     {
       "path": "dotnet/src/Thalita.UI/BrokerClient.cs",
-      "sha256": "5df6653f2ffa16b2c78a8d720f8a695313ed9cc1c2a8ac2ef4991df452ac17b9"
+      "sha256": "5df6653f2ffa16b2c78a8d720f8a695313ed9cc1c2a8ac2ef4991df452ac17b9",
+      "normalizedSha256": "5df6653f2ffa16b2c78a8d720f8a695313ed9cc1c2a8ac2ef4991df452ac17b9"
     },
     {
       "path": "dotnet/src/Thalita.UI/MainWindow.CompleteOptimization.cs",
-      "sha256": "ab1fe45139472dde697d4c5c8f57ca336df286811788a635aab07b82730cead2"
+      "sha256": "ab1fe45139472dde697d4c5c8f57ca336df286811788a635aab07b82730cead2",
+      "normalizedSha256": "ab1fe45139472dde697d4c5c8f57ca336df286811788a635aab07b82730cead2"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/LibreHardwareSensorCollector.cs",
-      "sha256": "7d74b9329b613f6f9a1700fb728854f65f6e47098f7afa2fc7c5d96b484a8846"
+      "sha256": "7d74b9329b613f6f9a1700fb728854f65f6e47098f7afa2fc7c5d96b484a8846",
+      "normalizedSha256": "7d74b9329b613f6f9a1700fb728854f65f6e47098f7afa2fc7c5d96b484a8846"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/WindowsCollectors.cs",
-      "sha256": "ef90f1ddb0ca25a4d66a878ec8753d37a246b39e3b577ac93677e04dadbe9cd3"
+      "sha256": "ef90f1ddb0ca25a4d66a878ec8753d37a246b39e3b577ac93677e04dadbe9cd3",
+      "normalizedSha256": "ef90f1ddb0ca25a4d66a878ec8753d37a246b39e3b577ac93677e04dadbe9cd3"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/WindowsCpuClockReader.cs",
-      "sha256": "3679af97e1649ea607b88d5218068f807532149c5e960c221b2cb103636538b9"
+      "sha256": "3679af97e1649ea607b88d5218068f807532149c5e960c221b2cb103636538b9",
+      "normalizedSha256": "3679af97e1649ea607b88d5218068f807532149c5e960c221b2cb103636538b9"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/WindowsPerformanceMetrics.cs",
-      "sha256": "759c1f34ff7a68b1515f43fb1ca4e4f4c7c4f356156feaa7d7891dd3779c9719"
+      "sha256": "759c1f34ff7a68b1515f43fb1ca4e4f4c7c4f356156feaa7d7891dd3779c9719",
+      "normalizedSha256": "759c1f34ff7a68b1515f43fb1ca4e4f4c7c4f356156feaa7d7891dd3779c9719"
     },
     {
       "path": "dotnet/tests/Thalita.Tests/Fixtures/OriginalCatalog.json",
-      "sha256": "7ac3653152dccf1f1835ae89f045201b0bf26b7d86f74d803dc62ce5e0062c24"
+      "sha256": "7ac3653152dccf1f1835ae89f045201b0bf26b7d86f74d803dc62ce5e0062c24",
+      "normalizedSha256": "bebfdf0a4fa38b3f4a6747ce1019b270201eda9b8c03e34322834ad15e8bf73e"
     }
   ]
 }
