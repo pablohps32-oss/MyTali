@@ -2862,6 +2862,7 @@ public partial class MainWindow : Window
     {
         string version = typeof(MainWindow).Assembly.GetName().Version?.ToString(3) ?? GetShortProductVersion();
         AddHeader("Sobre o My Tali", "Autoria, propósito e homenagem.");
+        RenderUpdateSection();
         AddSectionCard("My Tali", string.Format(CultureInfo.CurrentCulture,
             T("Versão {0} · aplicativo local para diagnóstico, desempenho e manutenção cuidadosa do Windows."), version));
         AddSectionCard("Criador e titular", "Pablo H. P. Silva · codinome Sable. Criação e desenvolvimento do projeto.");
@@ -2870,7 +2871,6 @@ public partial class MainWindow : Window
             "“A sabedoria é a coisa principal; adquire pois sabedoria; emprega tudo o que possuis na aquisição do entendimento.”");
         AddSectionCard("Sobre os dados", "O consultor e os relatórios são processados localmente. O aplicativo não envia automaticamente informações do computador para servidores.");
 
-        RenderUpdateSection();
     }
 
     private void RenderMoreToolsView()

@@ -30,8 +30,16 @@ jobs:
           $version = [string]$props.Project.PropertyGroup.MyTaliReleaseVersion
           if ($version -notmatch '^\d+\.\d+\.\d+-beta\.\d+$') { throw 'This workflow only prepares beta drafts' }
           $tag = 'v' + $version
-          $existing = & gh release view $tag --json tagName 2>$null
-          if ($LASTEXITCODE -eq 0) { Write-Host 'Release already exists; existing files and tag preserved.'; exit 0 }
+          $head = & gh api ('repos/' + $env:GITHUB_REPOSITORY + '/git/ref/heads/main') --jq '.object.sha'
+          if ($LASTEXITCODE -ne 0) { throw 'Could not confirm current main' }
+          if ($head.Trim() -ne $env:SOURCE_COMMIT) { Write-Host 'Superseded validation run; no release change.'; exit 0 }
+          $existing = & gh release view $tag --json isDraft,assets 2>$null
+          $hasDraft = $LASTEXITCODE -eq 0
+          if ($hasDraft) {
+            $release = $existing | ConvertFrom-Json
+            if (!$release.isDraft) { Write-Host 'Published release preserved.'; exit 0 }
+            if ($release.assets.Count -gt 0) { throw 'Draft already contains files; verify their source before changing its target.' }
+          }
           $lines = @(
             '## Baixar e instalar',
             ('[Baixar MyTali-Setup-x64.exe](https://github.com/' + $env:GITHUB_REPOSITORY + '/releases/download/' + $tag + '/MyTali-Setup-x64.exe)'),
@@ -46,5 +54,9 @@ jobs:
             '[Instruções](../../blob/main/DOWNLOAD.md) · [Novidades](../../blob/main/NOVIDADES.md)'
           )
           $lines | Set-Content -LiteralPath release-notes.txt -Encoding utf8
-          & gh release create $tag --draft --prerelease --target $env:SOURCE_COMMIT --title ('My Tali ' + $version + ' — Windows 11 x64') --notes-file release-notes.txt
+          if ($hasDraft) {
+            & gh release edit $tag --target $env:SOURCE_COMMIT --notes-file release-notes.txt
+          } else {
+            & gh release create $tag --draft --prerelease --target $env:SOURCE_COMMIT --title ('My Tali ' + $version + ' — Windows 11 x64') --notes-file release-notes.txt
+          }
           if ($LASTEXITCODE -ne 0) { throw 'Failed to prepare draft release' }

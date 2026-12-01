@@ -26,6 +26,7 @@ public partial class MainWindow
         channel.SelectionChanged += (_, _) => SaveUpdatePreferences(UpdatePreferencesStore.Load() with { Channel = channel.SelectedIndex == 1 ? "beta" : "stable", LastCheckUtc = null });
         options.Children.Add(channel);
         var automatic = new CheckBox { Content = "Verificar automaticamente, no máximo uma vez por dia", IsChecked = preferences.CheckAutomatically };
+        automatic.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
         automatic.ToolTip = "Opcional. O GitHub recebe a conexão e pode ver o IP. A instalação sempre depende de sua decisão.";
         automatic.Checked += (_, _) => SaveUpdatePreferences(UpdatePreferencesStore.Load() with { CheckAutomatically = true });
         automatic.Unchecked += (_, _) => SaveUpdatePreferences(UpdatePreferencesStore.Load() with { CheckAutomatically = false });
