@@ -4815,7 +4815,7 @@ public partial class MainWindow : Window
         modePicker.ToolTip = "Multi-core utiliza os processadores lógicos disponíveis nesta sessão.";
         selectors.Children.Add(modePicker);
 
-        var runKindPicker = new ComboBox{ Width = 250, Margin = new Thickness(0, 0, 8, 8) };
+        var runKindPicker = new ComboBox { Width = 250, Margin = new Thickness(0, 0, 8, 8) };
         runKindPicker.Items.Add(new ComboBoxItem { Content = "Uma passada completa", Tag = CpuPathTracingRunKind.SinglePass });
         runKindPicker.Items.Add(new ComboBoxItem { Content = "Sustentado · 10 minutos", Tag = CpuPathTracingRunKind.Sustained });
         runKindPicker.SelectedIndex = 0;
