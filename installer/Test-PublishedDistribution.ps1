@@ -43,6 +43,14 @@ function Run-Installer($name, $file, $arguments) {
 }
 function Require-Success($name, $code) { if ($code -ne 0) { throw ($name + ' did not finish without reboot/error: ' + $code) } }
 function Installed-Version { if (!(Test-Path -LiteralPath $registry)) { return $null }; return (Get-ItemProperty -LiteralPath $registry).DisplayVersion }
+function Registered-Uninstaller {
+    $text = (Get-ItemProperty -LiteralPath $registry).UninstallString
+    if ($text -notmatch '^"([^\"]+)"$') { throw 'Unexpected uninstall command format' }
+    $file = [IO.Path]::GetFullPath($Matches[1])
+    if (![IO.Path]::GetDirectoryName($file).Equals($script:installRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        [IO.Path]::GetFileName($file) -notmatch '^unins[0-9]{3}\.exe$' -or !(Test-Path -LiteralPath $file)) { throw 'Uninstaller outside verified app installation' }
+    return $file
+}
 function App-Snapshot {
     $values = [ordered]@{}
     Get-ChildItem -LiteralPath $installRoot -Recurse -File | Where-Object { $_.Name -notlike 'unins*' } | Sort-Object FullName | ForEach-Object {
@@ -89,7 +97,7 @@ try {
     if ($LASTEXITCODE) { throw 'Installed UI/Broker/catalog/update pins mismatch' }
     Check-Fixtures
     Record-Step 'clean-installed-package' @{ verified = $true; numericVersion = '3.2.3'; originalCatalog = 89 }
-    Require-Success 'clean-uninstall' (Run-Installer 'clean-uninstall' (Join-Path $installRoot 'unins000.exe') ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + (Join-Path $work 'clean-uninstall.log') + '"'))
+    Require-Success 'clean-uninstall' (Run-Installer 'clean-uninstall' (Registered-Uninstaller) ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="' + (Join-Path $work 'clean-uninstall.log') + '"'))
     if ((Test-Path -LiteralPath (Join-Path $installRoot 'MyTali.exe')) -or (Installed-Version)) { throw 'Uninstall left app registration/executable' }
     Check-Fixtures
     Record-Step 'clean-uninstall-data-preserved' @{ verified = $true }
@@ -109,7 +117,7 @@ try {
     if ($LASTEXITCODE) { throw 'Upgraded package verification failed' }
     Check-Fixtures
     Record-Step 'upgrade-data-preserved' @{ verified = $true }
-    Require-Success 'final-uninstall' (Run-Installer 'final-uninstall' (Join-Path $installRoot 'unins000.exe') '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART')
+    Require-Success 'final-uninstall' (Run-Installer 'final-uninstall' (Registered-Uninstaller) '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART')
     Check-Fixtures
     if ((Test-Path -LiteralPath (Join-Path $installRoot 'MyTali.exe')) -or (Installed-Version)) { throw 'Final uninstall incomplete' }
     Record-Step 'final-uninstall-data-preserved' @{ verified = $true }

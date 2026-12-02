@@ -52,7 +52,8 @@ public sealed class UpdateDownloadFilesystemTests
         Assert.Equal(1, handler.Calls); // proves failure occurred after staging, not from a setup permission error
         if (scenario == "cancel") Assert.IsAssignableFrom<OperationCanceledException>(failure);
         else if (scenario == "http-failure") Assert.IsAssignableFrom<HttpRequestException>(failure);
-        else Assert.IsAssignableFrom<IOException>(failure);
+        else if (scenario == "stream-failure") Assert.IsAssignableFrom<IOException>(failure);
+        else Assert.IsAssignableFrom<InvalidDataException>(failure);
         if (scenario is "wrong-hash" or "invalid-signature")
             Assert.Equal(data.Length, progress.LastBytes); // reached final verification
         Assert.Equal(before, Snapshot());
