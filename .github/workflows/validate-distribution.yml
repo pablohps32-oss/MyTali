@@ -1,0 +1,60 @@
+name: Disposable distribution validation
+
+on:
+  push:
+    branches: [validation/distribution-20261202]
+  pull_request:
+    paths:
+      - '.github/workflows/validate-distribution.yml'
+      - 'installer/Test-PublishedDistribution.ps1'
+      - 'dotnet/tests/Thalita.Tests/UpdateDownloadFilesystemTests.cs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  published-installer:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - name: Build test and verification tools
+        shell: pwsh
+        run: |
+          dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true
+          if ($LASTEXITCODE) { throw 'Restore failed' }
+          dotnet build dotnet/tests/Thalita.Tests/Thalita.Tests.csproj --no-restore -c Release -m:1 -p:UseSharedCompilation=false
+          if ($LASTEXITCODE) { throw 'Test build failed' }
+          dotnet build tools/PackageVerifier/PackageVerifier.csproj -c Release -m:1
+          if ($LASTEXITCODE) { throw 'Verifier build failed' }
+      - name: Controlled download failures and quarantine
+        shell: pwsh
+        env:
+          THALITA_REPO_ROOT: ${{ github.workspace }}
+          THALITA_TEST_ROOT: ${{ runner.temp }}\MyTali-Controlled-Fixtures
+        run: |
+          New-Item -ItemType Directory -Force artifacts/reports | Out-Null
+          New-Item -ItemType Directory -Force $env:THALITA_TEST_ROOT | Out-Null
+          $tests = './dotnet/tests/Thalita.Tests/bin/Release/net10.0-windows/Thalita.Tests.exe'
+          & $tests -class Thalita.Tests.UpdateDownloadFilesystemTests -result-trx artifacts/reports/downloads.trx
+          if ($LASTEXITCODE) { throw 'Download tests failed' }
+          [xml]$trx = Get-Content artifacts/reports/downloads.trx -Raw
+          if ([int]$trx.TestRun.ResultSummary.Counters.passed -ne 8) { throw 'All eight download cases must execute and pass' }
+          & $tests -method 'Thalita.Tests.CompleteOptimizationTests.*' -method 'Thalita.Tests.CoreSecurityAndStatsTests.WalQuarantineManager_*' -result-trx artifacts/reports/quarantine.trx
+          if ($LASTEXITCODE) { throw 'Quarantine and execution tests failed' }
+      - name: Test immutable published installers on disposable Windows
+        shell: pwsh
+        run: ./installer/Test-PublishedDistribution.ps1
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: disposable-distribution-${{ github.run_number }}
+          path: artifacts/reports/**
+          if-no-files-found: warn
