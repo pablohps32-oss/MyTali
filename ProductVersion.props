@@ -1,6 +1,6 @@
 <Project>
   <PropertyGroup>
     <MyTaliVersion>3.2.3</MyTaliVersion>
-    <MyTaliReleaseVersion>3.2.3-beta.1</MyTaliReleaseVersion>
+    <MyTaliReleaseVersion>3.2.3-beta.2</MyTaliReleaseVersion>
   </PropertyGroup>
 </Project>

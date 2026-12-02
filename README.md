@@ -1,8 +1,8 @@
 # My Tali
 
-[![Baixar My Tali para Windows 11 x64](docs/assets/download-windows.svg)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.1/MyTali-Setup-x64.exe)
+[![Baixar My Tali para Windows 11 x64](docs/assets/download-windows.svg)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.2/MyTali-Setup-x64.exe)
 
-**[Baixar o instalador (.exe)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.1/MyTali-Setup-x64.exe)** · [Instruções de instalação](DOWNLOAD.md) · [Outras versões](https://github.com/pablohps32-oss/MyTali/releases) · [Relatar um teste](https://github.com/pablohps32-oss/MyTali/issues/new?template=test-report.yml)
+**[Baixar o instalador (.exe)](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.2/MyTali-Setup-x64.exe)** · [Instruções de instalação](DOWNLOAD.md) · [Outras versões](https://github.com/pablohps32-oss/MyTali/releases) · [Relatar um teste](https://github.com/pablohps32-oss/MyTali/issues/new?template=test-report.yml)
 
 **Beta 3.2.3 para testes, com assinatura local.** Pode ser bloqueada pelo Smart App Control em outro PC. Não possui assinatura pública aprovada. O instalador inclui o runtime e não aplica ajustes automaticamente. Veja as [limitações da beta](DOWNLOAD.md#assinatura-desta-beta). Para instalar, use o arquivo `MyTali-Setup-x64.exe`; os arquivos “Source code” são para desenvolvedores.
 

@@ -2,9 +2,9 @@
 
 ## Windows 11 x64
 
-**[Baixar o instalador MyTali-Setup-x64.exe](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.1/MyTali-Setup-x64.exe)**
+**[Baixar o instalador MyTali-Setup-x64.exe](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.2/MyTali-Setup-x64.exe)**
 
-Versão: **3.2.3 Beta 1**, para testes. O instalador inclui o runtime necessário; não é preciso instalar .NET ou compilar a fonte.
+Versão: **3.2.3 Beta 2**, para testes. O instalador inclui o runtime necessário; não é preciso instalar .NET ou compilar a fonte.
 
 1. Baixe o arquivo **MyTali-Setup-x64.exe** pelo link acima.
 2. Abra o arquivo, confira o fornecedor e siga as etapas do instalador.
@@ -22,7 +22,7 @@ Se o Windows bloquear, registre a versão do Windows e a mensagem exibida em um 
 
 ## Conferir o download
 
-A [página da versão](https://github.com/pablohps32-oss/MyTali/releases/tag/v3.2.3-beta.1) contém o instalador, `SHA256SUMS.txt` e `LEIA-ME.txt`. Para comparar o hash com o arquivo de somas:
+A [página da versão](https://github.com/pablohps32-oss/MyTali/releases/tag/v3.2.3-beta.2) contém o instalador, `SHA256SUMS.txt` e `LEIA-ME.txt`. Para comparar o hash com o arquivo de somas:
 
 ```powershell
 Get-FileHash "$env:USERPROFILE/Downloads/MyTali-Setup-x64.exe" -Algorithm SHA256
