@@ -37,3 +37,7 @@ Os manifestos gerados pela receita expiram em 90 dias. Para recuperar um canal c
 O instalador mantém AppId, diretório protegido e dados do usuário. A aplicação fecha somente após validação e autorização do Windows. Na abertura seguinte, confirma a versão esperada. Isso não é uma garantia de rollback automático: migrações, falha de instalação e recuperação ainda exigem os testes de TEST_MATRIX.md. Atualizações não reaplicam otimizações nem apagam quarentena.
 
 A assinatura do manifesto e a proveniência da release não substituem uma assinatura Authenticode pública. Esta receita usa assinatura de teste local, que pode ser bloqueada em outro PC.
+
+## Estado da tela na Beta 3
+
+O cartão mostra o canal selecionado e o resultado mais recente desse canal. Trocar de canal limpa o texto da consulta anterior. Durante a consulta/download, os controles de preferência e a verificação ficam desabilitados, sem bloquear a janela. Se salvar uma preferência falhar, o controle retorna ao valor anterior e informa o erro. A escolha por consulta automática continua explícita.
