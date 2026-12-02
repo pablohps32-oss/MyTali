@@ -25,6 +25,7 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build test and verification tools
+        id: build
         shell: pwsh
         run: |
           dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true
@@ -33,6 +34,8 @@ jobs:
           if ($LASTEXITCODE) { throw 'Test build failed' }
           dotnet build tools/PackageVerifier/PackageVerifier.csproj -c Release -m:1
           if ($LASTEXITCODE) { throw 'Verifier build failed' }
+          dotnet build tools/ClockComparison/ClockComparison.csproj -c Release -m:1
+          if ($LASTEXITCODE) { throw 'Clock probe build failed' }
       - name: Controlled download failures and quarantine
         shell: pwsh
         env:
@@ -49,6 +52,7 @@ jobs:
           & $tests -method 'Thalita.Tests.CompleteOptimizationTests.*' -method 'Thalita.Tests.CoreSecurityAndStatsTests.WalQuarantineManager_*' -result-trx artifacts/reports/quarantine.trx
           if ($LASTEXITCODE) { throw 'Quarantine and execution tests failed' }
       - name: Test immutable published installers on disposable Windows
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         shell: pwsh
         run: ./installer/Test-PublishedDistribution.ps1
       - name: Upload validation evidence

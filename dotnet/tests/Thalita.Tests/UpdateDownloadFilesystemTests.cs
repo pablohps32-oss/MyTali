@@ -17,7 +17,7 @@ public sealed class UpdateDownloadFilesystemTests
         Environment.GetEnvironmentVariable("GITHUB_ACTIONS") == "true" &&
         Environment.GetEnvironmentVariable("RUNNER_ENVIRONMENT") == "github-hosted";
 
-    [Theory(SkipUnless = nameof(DisposableWindows))]
+    [Theory(SkipUnless = nameof(DisposableWindows), Skip = "Requires a fresh disposable GitHub-hosted Windows VM")]
     [Trait("Category", "Integration")]
     [InlineData("reported-size")]
     [InlineData("truncated")]
