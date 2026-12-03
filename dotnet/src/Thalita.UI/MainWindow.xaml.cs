@@ -160,7 +160,8 @@ public partial class MainWindow : Window
     private Button? _presentMonCancelButton;
     private string? _presentMonCaptureLastStatus;
     private ComboBox? _overlayProcessPicker;
-    private CheckBox? _overlayPresentMonEnabledCheckBox;
+    private bool _overlayCaptureFrames;
+    private OverlayReadouts _overlayReadouts = OverlayReadouts.CpuUsage | OverlayReadouts.Memory | OverlayReadouts.Gpu;
     private ComboBox? _overlayPositionPicker;
     private Slider? _overlayOpacitySlider;
     private TextBlock? _overlayStatusText;
@@ -255,7 +256,7 @@ public partial class MainWindow : Window
             StartTrayMetricsMonitoring();
             await InitializeDesktopAsync();
             StartBackgroundMonitoring();
-            await InitializeUpdatesAsync();
+            InitializeUpdates();
         };
     }
 
@@ -1825,8 +1826,10 @@ public partial class MainWindow : Window
             ? $"{clock.CurrentMHz / 1000d:0.00} GHz"
             : $"{clock.CurrentMHz:0} MHz";
         string samples = clock.CoreSampleCount > 1 ? $"média atual de {clock.CoreSampleCount} processadores lógicos" : clock.SensorName;
-        text.Text = $"Clock ao vivo: {frequency} · atualizado {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}";
-        string details = $"Frequência média atual dos núcleos lógicos · {samples} · fonte: {clock.Source} · amostra de {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}. Atualização aproximada a cada segundo enquanto a janela estiver visível.";
+        string label = clock.SensorName.Contains("Effective", StringComparison.OrdinalIgnoreCase) ||
+            clock.SensorName.Contains("efetivo", StringComparison.OrdinalIgnoreCase) ? "Clock efetivo" : "Clock atual";
+        text.Text = $"{label}: {frequency} · {clock.Source} · {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}";
+        string details = $"{label} informado pela fonte · {samples} · {clock.Source} · amostra de {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}. Atualização aproximada a cada segundo enquanto a janela estiver visível.";
         text.ToolTip = details;
         System.Windows.Automation.AutomationProperties.SetHelpText(text, details);
     }
@@ -5058,17 +5061,39 @@ public partial class MainWindow : Window
         RefreshOverlayProcessPicker();
         WorkspacePanel.Children.Add(_overlayProcessPicker);
 
+        var readouts = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
+        foreach (var (label, readout) in new[]
+        {
+            ("Uso da CPU", OverlayReadouts.CpuUsage), ("Temperatura da CPU", OverlayReadouts.CpuTemperature),
+            ("Uso de RAM", OverlayReadouts.Memory), ("Sensores da GPU", OverlayReadouts.Gpu)
+        })
+        {
+            var option = new CheckBox
+            {
+                Content = T(label),
+                IsChecked = _overlayReadouts.HasFlag(readout),
+                Foreground = (Brush)FindResource("TextPrimary"),
+                Margin = new Thickness(0, 0, 12, 8)
+            };
+            option.Checked += (_, _) => ChangeOverlayReadout(readout, true);
+            option.Unchecked += (_, _) => ChangeOverlayReadout(readout, false);
+            readouts.Children.Add(option);
+        }
+        WorkspacePanel.Children.Add(readouts);
+
         var frameCaptureRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
-        _overlayPresentMonEnabledCheckBox = new CheckBox
+        var frameCapture = new CheckBox
         {
             Content = "Mostrar FPS e frametime com o PresentMon (opcional)",
-            IsChecked = false,
+            IsChecked = _overlayCaptureFrames,
             Foreground = (Brush)FindResource("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 8),
             ToolTip = "Inicia o PresentMon escolhido para ler apresentações do processo selecionado. A captura pode exigir acesso ETW do Windows."
         };
-        frameCaptureRow.Children.Add(_overlayPresentMonEnabledCheckBox);
+        frameCapture.Checked += (_, _) => _overlayCaptureFrames = true;
+        frameCapture.Unchecked += (_, _) => _overlayCaptureFrames = false;
+        frameCaptureRow.Children.Add(frameCapture);
         var choosePresentMon = new Button
         {
             Content = "Selecionar PresentMon…",
@@ -5167,6 +5192,12 @@ public partial class MainWindow : Window
             "O posicionamento segue os limites da janela selecionada, inclusive ao movê-la para outro monitor, usando coordenadas físicas do Windows. O modo de tela cheia exclusivo pode ocultar a sobreposição ou impedir sua apresentação; isto não é garantido para todos os jogos. O atalho global Ctrl+Shift+O pode estar ocupado por outro aplicativo; os botões desta página continuam disponíveis.");
     }
 
+    private void ChangeOverlayReadout(OverlayReadouts readout, bool enabled)
+    {
+        _overlayReadouts = enabled ? _overlayReadouts | readout : _overlayReadouts & ~readout;
+        _gameOverlay?.SetReadouts(_overlayReadouts);
+    }
+
     private void RefreshOverlayProcessPicker()
     {
         if (_overlayProcessPicker is null) return;
@@ -5247,7 +5278,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        bool captureFrames = _overlayPresentMonEnabledCheckBox?.IsChecked == true;
+        bool captureFrames = _overlayCaptureFrames;
+        if (!captureFrames && _overlayReadouts == OverlayReadouts.None)
+        {
+            MessageBox.Show(this, "Selecione pelo menos uma métrica para exibir.", "My Tali - sobreposição");
+            return;
+        }
         if (captureFrames && _presentMonCaptureRunning)
         {
             MessageBox.Show(this, "Finalize a captura PresentMon aberta no Laboratório antes de usar a captura ao vivo da sobreposição.",
@@ -5260,9 +5296,8 @@ public partial class MainWindow : Window
         {
             if (string.IsNullOrWhiteSpace(_presentMonExecutablePath))
             {
-                MessageBox.Show(this, "Selecione primeiro o executável PresentMon obtido da fonte oficial.",
-                    "My Tali — sobreposição", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                SelectPresentMonExecutable();
+                if (string.IsNullOrWhiteSpace(_presentMonExecutablePath)) return;
             }
 
             liveCaptureOptions = new PresentMonLiveCaptureOptions(
@@ -5279,19 +5314,19 @@ public partial class MainWindow : Window
             }
         }
 
-        string captureExplanation = captureFrames
-            ? "\n\nO My Tali abrirá o PresentMon selecionado para transmitir FPS aproximados por apresentações e frametime. A coleta usa ETW do Windows, pode ser recusada por permissões e será encerrada ao parar a sobreposição ou fechar o jogo. O My Tali não solicitará elevação."
-            : "\n\nA captura de FPS e frametime está desligada; CPU/RAM e sensores disponíveis continuarão no overlay.";
+        string captureExplanation = liveCaptureOptions is null
+            ? string.Empty
+            : $"\n\nExecutável selecionado para FPS e frametime:\n{liveCaptureOptions.ExecutablePath}\n\nConfirme que você obteve este arquivo de uma fonte confiável. A captura usa ETW do Windows e pode ser recusada pelas permissões da conta.";
         MessageBoxResult confirmation = MessageBox.Show(this,
-            "A sobreposição mostra CPU/RAM e sensores de GPU disponíveis, não injeta código e deixa o mouse/teclado passarem para o jogo. Ela foi projetada para janela sem borda; tela cheia exclusiva pode não funcionar." + captureExplanation + "\n\nContinuar?",
-            "My Tali — iniciar sobreposição", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+            "Exibir as métricas selecionadas sobre a janela do programa?" + captureExplanation,
+            "My Tali - iniciar sobreposição", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel);
         if (confirmation != MessageBoxResult.OK) return;
 
         StopGameOverlay();
         OverlayAnchor anchor = (_overlayPositionPicker?.SelectedItem as ComboBoxItem)?.Tag is OverlayAnchor selectedAnchor
             ? selectedAnchor : OverlayAnchor.TopLeft;
         _gameOverlay = new GamePerformanceOverlayWindow(target.Item1, target.Item2, target.Item3,
-            _overlayOpacitySlider?.Value ?? 0.88, anchor, ReadOverlayHardwareSensorsAsync, status => Dispatcher.Invoke(() =>
+            _overlayOpacitySlider?.Value ?? 0.88, anchor, _overlayReadouts, ReadOverlayHardwareSensorsAsync, status => Dispatcher.Invoke(() =>
             {
                 if (_overlayStatusText is { IsLoaded: true }) _overlayStatusText.Text = status;
             }), liveCaptureOptions);
@@ -6408,6 +6443,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        HardwareSensorReading? packageTemperature = SensorDisplayPolicy.SelectCpuPackageTemperature(snapshot.Readings, now);
+        _sensorStatusText.Text += Environment.NewLine + (packageTemperature is null
+            ? "Temperatura do pacote da CPU: Indisponível."
+            : $"Temperatura do pacote da CPU: {HardwareSensorPresentation.FormatValue(packageTemperature.Value, packageTemperature.Unit)} · {packageTemperature.SensorName} · {packageTemperature.Source}.");
+
         string selectedHardware = _sensorHardwareFilter?.SelectedItem as string ?? "Todos";
         string selectedTypeLabel = _sensorTypeFilter?.SelectedItem as string ?? "Todos";
         var hardwareOptions = new[] { "Todos" }.Concat(snapshot.Readings.Select(x => x.HardwareName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)).ToArray();
@@ -6442,7 +6483,7 @@ public partial class MainWindow : Window
                 _sensorGraphPicker.SelectedValuePath = nameof(SensorGraphOption.Id);
                 if (graphOptions.Length > 0)
                 {
-                    if (!graphOptions.Any(x => x.Id == graphId)) graphId = graphOptions[0].Id;
+                    if (!graphOptions.Any(x => x.Id == graphId)) graphId = SensorDisplayPolicy.SelectDefaultGraphSensor(filtered, now);
                     _sensorGraphPicker.SelectedValue = graphId;
                 }
                 else

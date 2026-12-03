@@ -2,11 +2,11 @@
 
 ## Uso
 
-Na tela Sobre, escolha Estável ou Beta e use Verificar atualizações. As versões estáveis são o padrão; Beta requer escolha explícita. A consulta automática é opcional e começa desligada. Quando ativada, a abertura do aplicativo tenta consultar uma vez por dia; falhas também contam para esse intervalo. Uma consulta manual permanece disponível.
+Na tela Sobre, escolha Estável ou Beta e use Verificar atualizações. As versões estáveis são o padrão; Beta requer escolha explícita. O aplicativo lê as preferências locais ao abrir. A consulta ao GitHub ocorre ao clicar em **Verificar atualizações**.
 
 O GitHub recebe a conexão, inclusive o IP. Não são enviados hardware, arquivos, histórico ou quarentena. Nenhum token de acesso ao GitHub é distribuído no aplicativo.
 
-A descoberta pública de uma release serve para informar e oferecer a página oficial. Ela nunca autoriza execução. A instalação interna exige um manifesto assinado por uma chave já embutida no aplicativo, corresponde à release selecionada e ainda passa pela conferência de tamanho, SHA256, cadeia Authenticode e certificado autorizado. O certificado público descrito em update-trust.json é informativo para conferência externa: o aplicativo não importa chaves desse arquivo como autoridades novas.
+A descoberta pública de uma release serve para informar e oferecer a página oficial. Ela nunca autoriza execução. A instalação interna exige um manifesto assinado por uma chave já embutida no aplicativo, corresponde à release selecionada e ainda passa pela conferência de tamanho, SHA256, cadeia Authenticode e certificado autorizado. O descritor [update-trust.json da Beta 3](https://github.com/pablohps32-oss/MyTali/releases/download/v3.2.3-beta.3/update-trust.json) é gerado como asset e serve para conferência externa: o aplicativo não importa chaves desse arquivo como autoridades novas.
 
 ## Primeira atualização
 

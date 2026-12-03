@@ -11,6 +11,9 @@ using Thalita.WindowsIntegration;
 
 namespace Thalita.UI;
 
+[Flags]
+internal enum OverlayReadouts { None = 0, CpuUsage = 1, CpuTemperature = 2, Memory = 4, Gpu = 8 }
+
 internal enum OverlayAnchor { TopLeft, TopRight, BottomLeft, BottomRight }
 
 /// <summary>A passive, click-through overlay for a selected windowed or borderless app.</summary>
@@ -40,6 +43,8 @@ internal sealed class GamePerformanceOverlayWindow : Window
     private readonly Dictionary<string, TemperatureSampleAccumulator> _gpuTemperatureHistory = new(StringComparer.OrdinalIgnoreCase);
     private readonly DispatcherTimer _timer = new() { Interval = TimeSpan.FromMilliseconds(250) };
     private readonly TextBlock _metricsText;
+    private readonly TextBlock _cpuTemperatureText;
+    private OverlayReadouts _readouts;
     private readonly TextBlock _frameRateText;
     private readonly TextBlock _gpuText;
     private readonly TextBlock _detailText;
@@ -57,7 +62,7 @@ internal sealed class GamePerformanceOverlayWindow : Window
     private string? _lastStatus;
 
     public GamePerformanceOverlayWindow(int targetProcessId, string targetProcessName, long targetCreationTimeFileTimeUtc, double opacity,
-        OverlayAnchor anchor, Func<Task<HardwareSensorSnapshot?>> readHardwareSensors,
+        OverlayAnchor anchor, OverlayReadouts readouts, Func<Task<HardwareSensorSnapshot?>> readHardwareSensors,
         Action<string>? statusChanged = null, PresentMonLiveCaptureOptions? liveCaptureOptions = null)
     {
         _targetProcessId = targetProcessId;
@@ -91,6 +96,13 @@ internal sealed class GamePerformanceOverlayWindow : Window
             Foreground = Brushes.White,
             Margin = new Thickness(0, 7, 0, 4)
         };
+        _cpuTemperatureText = new TextBlock
+        {
+            Text = "Temperatura da CPU: aguardando sensor.",
+            Foreground = Brushes.White,
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 0, 0, 4)
+        };
         _frameRateText = new TextBlock
         {
             Text = liveCaptureOptions is null ? "FPS / frametime: captura desativada" : "FPS / frametime: aguardando PresentMon…",
@@ -123,6 +135,7 @@ internal sealed class GamePerformanceOverlayWindow : Window
             Foreground = new SolidColorBrush(Color.FromRgb(197, 174, 255))
         });
         content.Children.Add(_metricsText);
+        content.Children.Add(_cpuTemperatureText);
         content.Children.Add(_frameRateText);
         content.Children.Add(_gpuText);
         content.Children.Add(_detailText);
@@ -137,6 +150,8 @@ internal sealed class GamePerformanceOverlayWindow : Window
             Child = content
         };
 
+        _frameRateText.Visibility = _liveCaptureOptions is null ? Visibility.Collapsed : Visibility.Visible;
+        SetReadouts(readouts);
         SourceInitialized += OnSourceInitialized;
         _timer.Tick += OnTimerTick;
     }
@@ -168,6 +183,16 @@ internal sealed class GamePerformanceOverlayWindow : Window
     }
 
     public void SetOpacity(double opacity) => Opacity = Math.Clamp(opacity, 0.35, 1.0);
+
+    public void SetReadouts(OverlayReadouts readouts)
+    {
+        _readouts = readouts;
+        _metricsText.Visibility = (readouts & (OverlayReadouts.CpuUsage | OverlayReadouts.Memory)) != 0
+            ? Visibility.Visible : Visibility.Collapsed;
+        _cpuTemperatureText.Visibility = readouts.HasFlag(OverlayReadouts.CpuTemperature) ? Visibility.Visible : Visibility.Collapsed;
+        _gpuText.Visibility = readouts.HasFlag(OverlayReadouts.Gpu) ? Visibility.Visible : Visibility.Collapsed;
+        _detailText.Visibility = readouts == OverlayReadouts.None ? Visibility.Collapsed : Visibility.Visible;
+    }
 
     public bool IsLivePresentMonCaptureActive => _liveCaptureTask is { IsCompleted: false };
 
@@ -250,45 +275,68 @@ internal sealed class GamePerformanceOverlayWindow : Window
             ReportStatus("Sobreposição visível sobre a janela selecionada. Ctrl+Shift+O mostra/oculta.");
         }
 
-        if (!_metricsBusy && DateTimeOffset.UtcNow - _lastMetricsAtUtc >= TimeSpan.FromSeconds(1))
+        UpdateFrameRate(DateTimeOffset.UtcNow);
+        if (_readouts != OverlayReadouts.None && !_metricsBusy && DateTimeOffset.UtcNow - _lastMetricsAtUtc >= TimeSpan.FromSeconds(1))
         {
             _metricsBusy = true;
             try
             {
                 LiveSystemMetrics metrics = await Task.Run(_metricsCollector.Read);
                 _lastMetricsAtUtc = metrics.CapturedAtUtc;
-                _metricsText.Text = $"CPU do sistema {FormatPercent(metrics.CpuBusyPercent)}  ·  RAM {FormatPercent(metrics.PhysicalMemoryUsedPercent)}";
-                PresentMonLiveFrameMetrics? frameMetrics = _latestLiveFrameMetrics is { } latest &&
-                    DateTimeOffset.UtcNow - latest.CapturedAtUtc <= TimeSpan.FromSeconds(2.5) ? latest : null;
-                _frameRateText.Text = _liveCaptureOptions is null
-                    ? "FPS / frametime: captura desativada"
-                    : _liveCaptureError is not null
-                        ? $"FPS / frametime indisponíveis · {_liveCaptureError}"
-                        : frameMetrics is { } frame
-                            ? $"FPS aprox. {frame.ApproximateFps:0.0} · frametime entre apresentações {frame.LastFrameTimeMs:0.00} ms"
-                            : "FPS / frametime: aguardando dados válidos do PresentMon…";
+                UpdateSystemUsage(metrics);
+                if ((_readouts & (OverlayReadouts.CpuTemperature | OverlayReadouts.Gpu)) == 0)
+                {
+                    _detailText.Text = $"Leitura do Windows · {metrics.CapturedAtUtc.ToLocalTime():HH:mm:ss}";
+                    return;
+                }
+
                 HardwareSensorSnapshot? sensorSnapshot = await _readHardwareSensors();
+                DateTimeOffset now = DateTimeOffset.UtcNow;
+                if (sensorSnapshot is not null && now - sensorSnapshot.CapturedAtUtc > TimeSpan.FromSeconds(5))
+                    sensorSnapshot = null;
+                HardwareSensorReading? cpuTemperature = sensorSnapshot is null
+                    ? null : SensorDisplayPolicy.SelectCpuPackageTemperature(sensorSnapshot.Readings, now);
+                _cpuTemperatureText.Text = cpuTemperature is null ? "Temperatura da CPU: Indisponível."
+                    : $"CPU ({cpuTemperature.SensorName}): {HardwareSensorPresentation.FormatValue(cpuTemperature.Value, cpuTemperature.Unit)}";
                 IReadOnlyDictionary<string, TemperatureSampleSummary?> temperatureSummaries =
                     UpdateGpuTemperatureHistory(sensorSnapshot);
                 _gpuText.Text = OverlayGpuTelemetry.FormatWithTemperatureSummaries(sensorSnapshot, temperatureSummaries);
                 string sensorTime = sensorSnapshot is null
                     ? "indisponível"
                     : sensorSnapshot.CapturedAtUtc.ToLocalTime().ToString("HH:mm:ss");
-                _detailText.Text = $"CPU/RAM do Windows e sensores do LibreHardwareMonitor · temperaturas GPU: média e máxima das últimas até 60 amostras reais · leitura {metrics.CapturedAtUtc.ToLocalTime():HH:mm:ss} / {sensorTime}.";
+                _detailText.Text = $"CPU/RAM do Windows e sensores do LibreHardwareMonitor · temperatura de núcleo da GPU · leitura {metrics.CapturedAtUtc.ToLocalTime():HH:mm:ss} / {sensorTime}.";
             }
             catch
             {
                 _lastMetricsAtUtc = DateTimeOffset.UtcNow;
-                _metricsText.Text = "CPU do sistema indisponível  ·  RAM indisponível";
-                if (_liveCaptureOptions is not null && _latestLiveFrameMetrics is null)
-                    _frameRateText.Text = _liveCaptureError is null
-                        ? "FPS / frametime: aguardando dados do PresentMon…"
-                        : $"FPS / frametime indisponíveis · {_liveCaptureError}";
+                UpdateSystemUsage(null);
+                _cpuTemperatureText.Text = "Temperatura da CPU: Indisponível.";
                 _gpuText.Text = "GPU: indisponível nesta leitura.";
                 _detailText.Text = "O Windows ou o monitor de hardware não forneceu uma leitura nesta amostra.";
             }
             finally { _metricsBusy = false; }
         }
+    }
+
+    private void UpdateSystemUsage(LiveSystemMetrics? metrics)
+    {
+        var usage = new List<string>(2);
+        if (_readouts.HasFlag(OverlayReadouts.CpuUsage))
+            usage.Add($"CPU do sistema {FormatPercent(metrics?.CpuBusyPercent)}");
+        if (_readouts.HasFlag(OverlayReadouts.Memory))
+            usage.Add($"RAM {FormatPercent(metrics?.PhysicalMemoryUsedPercent)}");
+        _metricsText.Text = string.Join("  ·  ", usage);
+    }
+
+    private void UpdateFrameRate(DateTimeOffset now)
+    {
+        if (_liveCaptureOptions is null) return;
+
+        _frameRateText.Text = _liveCaptureError is not null
+            ? $"FPS / frametime indisponíveis · {_liveCaptureError}"
+            : _latestLiveFrameMetrics is { } frame && now - frame.CapturedAtUtc <= TimeSpan.FromSeconds(2.5)
+                ? $"FPS aprox. {frame.ApproximateFps:0.0} · frametime entre apresentações {frame.LastFrameTimeMs:0.00} ms"
+                : "FPS / frametime: aguardando quadros válidos do PresentMon.";
     }
 
     private IReadOnlyDictionary<string, TemperatureSampleSummary?> UpdateGpuTemperatureHistory(
@@ -319,6 +367,8 @@ internal sealed class GamePerformanceOverlayWindow : Window
                 PostToUi(() => _liveCaptureError = result.Diagnostic);
             else if (!result.Canceled && result.FramesRead == 0)
                 PostToUi(() => _liveCaptureError = "nenhum quadro foi informado; confira se o jogo está apresentando imagens e se ETW está acessível");
+            else if (!result.Canceled)
+                PostToUi(() => _liveCaptureError = "captura encerrada");
             if (!result.Canceled)
                 ReportStatus(result.Diagnostic);
         }

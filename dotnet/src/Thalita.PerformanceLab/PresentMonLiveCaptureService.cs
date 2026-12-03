@@ -57,6 +57,10 @@ public static class PresentMonLiveCaptureService
         ArgumentNullException.ThrowIfNull(onFrame);
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("A captura ao vivo requer Windows.");
+        using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+        if (new System.Security.Principal.WindowsPrincipal(identity).IsInRole(
+            System.Security.Principal.WindowsBuiltInRole.Administrator))
+            throw new InvalidOperationException("Abra o My Tali sem privilégios administrativos para capturar FPS.");
         Validate(options);
         cancellationToken.ThrowIfCancellationRequested();
         VerifyTargetProcess(options);

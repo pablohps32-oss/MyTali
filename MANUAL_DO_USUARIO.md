@@ -73,6 +73,12 @@ Essa análise inicial não mede carga por núcleo, RAM/VRAM, temperaturas, limit
 
 Baixe o aplicativo de console pela distribuição oficial do [PresentMon](https://github.com/GameTechDev/PresentMon) e mantenha seus avisos de licença. Em **Desempenho > Comparar capturas**, selecione o executável, abra o jogo/programa e atualize a lista; escolha o processo, a duração e o grupo **Antes** ou **Depois**, e inicie a captura. Antes de executar, confira o caminho completo no aviso e confirme apenas se confia no arquivo. O My Tali não valida a assinatura nem comprova a origem do executável. Escolha onde gravar o CSV. O My Tali acompanha somente o PID escolhido, permite cancelar a captura, analisa CSVs válidos e salva os dados no histórico local. A execução pode falhar se a conta não tiver acesso à coleta ETW do Windows; o app não eleva o processo automaticamente nem inclui o executável PresentMon. Se o console externo informar erro de permissão, nenhuma elevação automática é feita: verifique a documentação oficial do PresentMon e a política/permissão da sua conta. Uma sessão curta, minimizada ou sem quadros suficientes pode produzir um CSV que não entra no resumo, embora o arquivo seja mantido no caminho escolhido.
 
+### Sobreposição de desempenho
+
+Escolha uma janela e as métricas de CPU, temperatura do pacote, RAM e GPU que deseja exibir. Marque FPS e frametime para selecionar o executável de console do PresentMon e confirmar o caminho antes da captura. A coleta depende de quadros do processo escolhido e da disponibilidade de ETW para a conta. Use janela sem borda e mantenha o jogo em primeiro plano. Ctrl+Shift+O mostra ou oculta o painel.
+
+Em **Sensores**, confira o nome e a fonte de cada leitura. O gráfico dá preferência ao clock atual de um núcleo ao abrir. O clock efetivo e o clock de barramento têm nomes próprios. A temperatura do pacote da CPU vem de um sensor identificado do processador. Na sobreposição, a temperatura da GPU é a de núcleo, com o sensor identificado. Hot spot e junção da memória ficam nas leituras detalhadas.
+
 ### Teste de estabilidade CPU/RAM
 
 Abra **Desempenho > Teste CPU/RAM**. Escolha CPU ou Memória RAM, duração de 1 a 30 minutos e o limite térmico. O teste de CPU permite escolher threads e intensidade; o teste de RAM permite escolher 40%, 60% ou até 80% da memória atualmente disponível. Antes de começar, a tela calcula a quantidade de RAM e a reserva mínima ao Windows e apresenta um aviso para confirmação.
@@ -132,7 +138,7 @@ A reversão por operação está disponível no diário da sessão. A seleção 
 
 ## Código-fonte para compilação
 
-O pacote MyTali-source-3.2.0 contém o projeto, documentos e instruções para desenvolvedores. Não é o instalador do My Tali. Exige o .NET SDK 10.0.404 fixado em global.json. A cópia foi compilada em Release e testada pelo runner MTP direto (514 total, 512 aprovados, 0 falhas e 2 ignorados). A interface, o Broker elevado, instalação e atualização não foram validados como versão distribuível.
+Use a fonte correspondente à release no GitHub e o SDK fixado em global.json. Consulte [BUILD_WINDOWS.md](BUILD_WINDOWS.md) e os artefatos do [CI por commit](https://github.com/pablohps32-oss/MyTali/actions/workflows/ci.yml).
 
 
 ---
