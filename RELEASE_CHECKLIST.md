@@ -10,6 +10,7 @@ Use o [registro de 29 gates](RELEASE_GATES.json). Vincule cada evidência ao com
 - Confira o TRX da suíte fora de Integration, inclusive falhas e omissões. Os testes cobrem contratos de instalação, diário legado, sanitização, SFC/CBS, PRI-04, DXGI, disco, limites de CPU, manifesto e confiança do Broker.
 - Compare as 89 definições, os 33 IDs com executor e os hashes dos 23 arquivos de referência. Confira deps do Broker, higiene, SBOM, avisos e licenças. Registre separadamente a abertura do aplicativo e a leitura de sensores.
 - Os artefatos da [execução correspondente](https://github.com/pablohps32-oss/MyTali/actions/workflows/ci.yml) contêm `Tests.trx`, `validation.json` e `Estado-de-validacao.md`.
+- Use `contractTests` de `validation.json` para localizar testes observados de Broker, instalador, manifesto e gates. A seção `evidenceSha256` vincula o resumo aos arquivos gerados, incluindo logs, `archive-verification.txt`, hashes do payload DEV e SBOM. Guarde os arquivos e os hashes juntos.
 
 ## Windows 11 x64 descartável
 
@@ -27,3 +28,11 @@ Use uma VM com snapshot e dados sintéticos. Os hosts Windows Server do CI dão 
 | Assinatura e atualização | Cadeia em VM limpa, carimbo de tempo, hash do Broker, manifesto assinado, tamanho, hash, host, chaves fixadas, downgrade, rotação e arquivos correspondentes. |
 
 Para uma nova beta, confira o pacote assinado com a identidade local e Inno Setup oficial antes de publicar. Produção exige ainda revisão externa, confiança pública, MFA confirmado nas contas pertinentes e evidência de todos os gates. Veja [SIGNING.md](SIGNING.md) e [TEST_MATRIX.md](TEST_MATRIX.md).
+
+## Fechamento da release e revisão externa
+
+1. Identifique a revisão candidata, a versão inédita e o perfil de assinatura. O CI comprova os contratos da fonte e do pacote DEV. Seu TRX e seu SBOM podem instruir a revisão, enquanto o pacote assinado precisa de hashes e evidências próprios.
+2. Confirme elegibilidade, cadeia e condições do provedor antes de contratar. Valide se os certificados emitidos e sua renovação são compatíveis com os thumbprints fixados pelo Broker e pelo atualizador. Aplique a sequência Broker assinado → SHA-256 do Broker → UI com pins → instalador assinado → manifesto assinado, conforme [SIGNING.md](SIGNING.md). O descritor `update-trust.json` distribui informações públicas de conferência. Valide a identidade prevista de forma independente e planeje sobreposição e revogação de chaves em laboratório.
+3. Fixe o SHA-256 do candidato assinado antes da rodada da VM. Compare versão, pin, assinatura, grupos de testes e recuperação, incluindo perda de energia no meio da cópia, disco cheio e UAC negado. Se recompilar, assinar ou remontar o instalador, confira o novo hash e repita a evidência ligada ao binário quando ele mudar. `release-validation.json` deve referenciar o candidato ensaiado. Um arquivo histórico de outra versão só serve como referência de formato ou como registro daquela versão.
+4. Anexe ao PR a matriz de cenários com esperado, observado, hash, ambiente e resultado. A revisão independente deve cobrir a metodologia, amostras, falhas, limites de generalização, recuperação, cadeia e atualização. Para `ResearchReviewed`, registre o vínculo da revisão externa, o commit avaliado e o parecer sobre as evidências. Registre a confirmação de MFA do GitHub e do serviço de assinatura sem incluir códigos de recuperação, segredos ou credenciais. A proteção de `main`, a aprovação independente e os checks exigidos são configurações distintas a confirmar com o mantenedor.
+5. Revise cada entrada do ledger contra o ambiente exigido no [roteiro](docs/ROTEIRO_TESTES_SEGUROS.md). Mantenha pendente qualquer gate sem evidência aplicável. Só execute `build-desktop.ps1 -PackageRelease` quando os 29 estiverem aprovados. Compare o pacote produzido com os hashes verificados antes de publicar e trate qualquer diferença conforme o passo 3.

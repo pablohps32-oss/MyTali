@@ -35,10 +35,13 @@ jobs:
           New-Item -ItemType Directory -Force artifacts/reports | Out-Null
           git --version | Tee-Object artifacts/reports/environment.log
           dotnet --info | Tee-Object -Append artifacts/reports/environment.log
-          dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true
+          dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true 2>&1 | Tee-Object artifacts/reports/restore.log
+          if ($LASTEXITCODE -ne 0) { throw "Restore failed: $LASTEXITCODE" }
       - name: Build
         id: build
-        run: dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -p:UseSharedCompilation=false
+        run: |
+          dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -warnaserror -p:UseSharedCompilation=false 2>&1 | Tee-Object artifacts/reports/build.log
+          if ($LASTEXITCODE -ne 0) { throw "Build failed: $LASTEXITCODE" }
       - name: Build package verification tool
         id: verifier
         run: dotnet build tools/PackageVerifier/PackageVerifier.csproj -c Release -m:1 -p:UseSharedCompilation=false
@@ -93,10 +96,13 @@ jobs:
         run: |
           dotnet publish dotnet/src/Thalita.UI/Thalita.UI.csproj -c Release -r win-x64 --self-contained true -m:1 -p:RequireNuGetAudit=true -p:UseSharedCompilation=false -o artifacts/development
           if ($LASTEXITCODE -ne 0) { throw "Publish failed: $LASTEXITCODE" }
-          ./installer/Prune-ReleasePayload.ps1 -PackageRoot artifacts/development | Tee-Object artifacts/reports/prune.log
+          ./installer/Prune-ReleasePayload.ps1 -PackageRoot artifacts/development 6>&1 | Tee-Object artifacts/reports/prune.log
       - name: Verify payload and smoke application process
         id: smoke
         run: ./installer/Test-DevelopmentWindow.ps1 -PackageRoot artifacts/development | Tee-Object artifacts/reports/development-smoke.log
+      - name: Record development package hashes and SBOM
+        id: payloadEvidence
+        run: ./installer/New-DevelopmentPayloadEvidence.ps1 -PackageRoot artifacts/development -ReportDirectory artifacts/reports
       - name: Record commit-bound validation evidence
         if: always()
         shell: pwsh
@@ -115,6 +121,7 @@ jobs:
             format = '${{ steps.format.outcome }}'
             developmentPublish = '${{ steps.publish.outcome }}'
             developmentProcess = '${{ steps.smoke.outcome }}'
+            payloadHashesAndSbom = '${{ steps.payloadEvidence.outcome }}'
           })
           Get-Content artifacts/reports/Estado-de-validacao.md -Encoding UTF8 | Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Encoding UTF8
       - name: Upload test results

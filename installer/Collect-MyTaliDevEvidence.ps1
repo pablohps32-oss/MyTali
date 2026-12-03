@@ -116,13 +116,7 @@ try {
     $checks[$current] = 'Passed'
 
     $current = 'payloadHashesAndSbom'
-    $files = @(Get-ChildItem -LiteralPath $payload -Recurse -File | Sort-Object FullName)
-    $files | ForEach-Object {
-        (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash + '  ' +
-            $_.FullName.Substring($payload.Length + 1).Replace('\', '/')
-    } | Set-Content -LiteralPath (Join-Path $raw 'SHA256SUMS.txt') -Encoding UTF8
-    $dependencies = @((Join-Path $payload 'MyTali.deps.json'), (Join-Path $payload 'Thalita.Broker.deps.json'))
-    & ./installer/New-MyTaliSbom.ps1 -DependencyFile $dependencies -OutputPath (Join-Path $raw 'SBOM.cdx.json')
+    & ./installer/New-DevelopmentPayloadEvidence.ps1 -PackageRoot $payload -ReportDirectory $raw
     $checks[$current] = 'Captured for unsigned development payload'
 
     $current = 'developmentSmoke'
