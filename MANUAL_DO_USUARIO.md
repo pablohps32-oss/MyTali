@@ -118,7 +118,7 @@ Ao desinstalar interativamente, os dados de reversão, quarentena e relatórios 
 
 ## Benchmark local de armazenamento
 
-Na aba **Desempenho > Mais ferramentas > Armazenamento**, escolha uma pasta do volume fixo local que deseja medir. Antes de iniciar, o My Tali mostra o local e pede confirmação. O teste cria um arquivo temporário exclusivo de 64 MiB, grava e lê em blocos sequenciais de 1 MiB e aleatórios de 4 KiB, descarta a primeira passagem e calcula mediana e MAD das três restantes. Pode ocupar o disco e deixar outros programas mais lentos. Use **Cancelar** para parar; o arquivo é aberto para exclusão automática ao fechar o handle. Resultado com dispersão alta é exibido como **Inconclusivo**. Nenhum arquivo que já existia é selecionado ou apagado.
+Em **Desempenho > Testes e benchmarks > Benchmark de disco**, escolha uma pasta do volume fixo local que deseja medir. Antes de iniciar, o My Tali mostra o local e pede confirmação. O teste cria um arquivo temporário exclusivo de 64 MiB, grava e lê em blocos sequenciais de 1 MiB e aleatórios de 4 KiB, descarta a primeira passagem e calcula mediana e MAD das três restantes. Pode ocupar o disco e deixar outros programas mais lentos. Use **Cancelar** para parar. O arquivo temporário é removido quando a medição encerra o acesso. Resultado com dispersão alta é exibido como **Inconclusivo**.
 
 O benchmark é uma amostra sintética, não prevê desempenho de jogos nem substitui uma análise da unidade. A medição local ainda precisa de validação física e visual nesta versão.
 

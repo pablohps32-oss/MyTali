@@ -4,8 +4,10 @@ using System.Security.Cryptography;
 using System.Text.Json;
 
 // Read-only comparison. Does not install sensors/drivers or alter CPU/power settings.
-if (args.Length != 2) throw new ArgumentException("Expected: original binary directory, corrected binary directory");
-var contexts = args.Select((input, index) =>
+bool idleOnly = args.Length == 3 && args[2] == "--idle-only";
+if (args.Length != 2 && !idleOnly)
+    throw new ArgumentException("Expected: original binary directory, corrected binary directory, optional --idle-only");
+var contexts = args.Take(2).Select((input, index) =>
 {
     string directory = Path.GetFullPath(input);
     var context = new AssemblyLoadContext("clock-comparison-" + index, isCollectible: true);
@@ -38,7 +40,8 @@ bool executorsEqual = originalExecutors.SequenceEqual(correctedExecutors);
 Console.WriteLine(JsonSerializer.Serialize(new { check = "executors", equal = executorsEqual, implemented = correctedExecutors.Length }));
 if (!executorsEqual) return 2;
 int[] availability = new int[2];
-foreach (string phase in new[] { "observed-idle", "bounded-four-thread-load" })
+string[] phases = idleOnly ? ["observed-idle"] : ["observed-idle", "bounded-four-thread-load"];
+foreach (string phase in phases)
 {
     using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(12));
     int workerCount = phase == "observed-idle" ? 0 : Math.Min(4, Environment.ProcessorCount);
@@ -67,6 +70,8 @@ foreach (string phase in new[] { "observed-idle", "bounded-four-thread-load" })
     }
     finally { stop.Cancel(); await Task.WhenAll(workers); }
 }
-Console.WriteLine(JsonSerializer.Serialize(new { check = "scope", availability, physicalClockAccuracyCertified = false,
-    note = "Compares the same Windows reader in two binaries under observed background activity and a bounded partial load; not an independent physical clock reference or sustained stress test" }));
+Console.WriteLine(JsonSerializer.Serialize(new { check = "scope", availability, loadRequested = !idleOnly, physicalClockAccuracyCertified = false,
+    note = idleOnly
+        ? "Compares Windows readings from two binaries with no synthetic workload; not an independent physical clock reference"
+        : "Compares Windows readings from two binaries under background activity and bounded partial load; not an independent physical clock reference or sustained stress test" }));
 return availability.All(count => count > 0) ? 0 : 3;

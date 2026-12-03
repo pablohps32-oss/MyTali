@@ -1,5 +1,7 @@
 # Validação de release
 
+Para executar os testes e coletar evidências, consulte o [roteiro para PC real e VM descartável](docs/ROTEIRO_TESTES_SEGUROS.md).
+
 Use o [registro de 29 gates](RELEASE_GATES.json). Vincule cada evidência ao commit, aos hashes dos binários, à versão e ao ambiente. Mantenha o gate pendente enquanto faltar evidência. A opção `-PackageRelease` do `build-desktop.ps1` aplica o bloqueio.
 
 ## Verificações automatizadas

@@ -1338,6 +1338,8 @@ public partial class MainWindow : Window
             _stabilityTestCts?.Cancel();
         if (_cpuPathBenchmarkRunning && (_activeSection != "perflab" || _labSubTab != "cpu-benchmark"))
             _cpuPathBenchmarkCts?.Cancel();
+        if (_diskBenchmarkRunning && (_activeSection != "perflab" || _labSubTab != "disk-benchmark"))
+            _diskBenchmarkCts?.Cancel();
         UpdateNavigationSelection();
         if (_activeSection != "cleanup") _quarantinePurgeButtons.Clear();
         WorkspacePanel.Children.Clear();
@@ -1621,7 +1623,7 @@ public partial class MainWindow : Window
         metrics.Children.Add(cpuCard);
         metrics.Children.Add(CreateMetricCard("PLACA DE VÍDEO", snap.Gpus.FirstOrDefault()?.Name ?? "Não identificada", snap.Gpus.FirstOrDefault()?.DriverVersion ?? "Driver não disponível"));
         metrics.Children.Add(CreateMetricCard("MEMÓRIA", $"{snap.RamTotalGB:0.#} GB", $"{snap.Dimms.Count} módulos detectados"));
-        metrics.Children.Add(CreateMetricCard("ARMAZENAMENTO", snap.SystemDriveFreeGB is double freeGb ? $"{freeGb:0.#} GB livres" : "Espaço indisponível", $"{snap.Disks.Count} unidades detectadas"));
+        metrics.Children.Add(CreateDashboardStorageCard(snap));
         var liveCard = CreateMetricCard("USO EM TEMPO REAL", "Aguardando leitura…", "CPU global e memória física · atualização aproximada a cada segundo.");
         if (liveCard.Child is StackPanel liveStack && liveStack.Children.Count >= 3)
         {
@@ -1832,6 +1834,22 @@ public partial class MainWindow : Window
         string details = $"{label} informado pela fonte · {samples} · {clock.Source} · amostra de {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}. Atualização aproximada a cada segundo enquanto a janela estiver visível.";
         text.ToolTip = details;
         System.Windows.Automation.AutomationProperties.SetHelpText(text, details);
+    }
+
+    private Border CreateDashboardStorageCard(SystemSnapshot snap)
+    {
+        DashboardStorageSummary storage = DashboardStorageSummary.From(snap.Volumes, snap.Disks);
+        if (storage.Capacity is not StorageCapacity total)
+            return CreateMetricCard("ARMAZENAMENTO", "Espaço indisponível", "Volumes locais fixos sem capacidade válida.");
+
+        var lines = new List<string>
+        {
+            $"{total.FreePercent:0.#}% livre nos volumes locais fixos" +
+                (storage.IsPartial ? " medidos · total parcial" : "")
+        };
+        lines.AddRange(storage.ByMedia.Select(group =>
+            $"{group.Media}: {StorageMetrics.FormatBytes(group.Capacity.FreeBytes)} livres · {group.Capacity.FreePercent:0.#}% livre"));
+        return CreateMetricCard("ARMAZENAMENTO", $"{StorageMetrics.FormatBytes(total.FreeBytes)} livres", string.Join("\n", lines));
     }
 
     private void RenderStorageArea(SystemSnapshot snap)
@@ -4546,29 +4564,31 @@ public partial class MainWindow : Window
                 ? "Consulte leituras reais do hardware em segundo plano enquanto esta tela estiver aberta."
                 : _labSubTab == "disk-benchmark"
                 ? "Medição local, temporária e cancelável de leitura e escrita do armazenamento."
-                : _labSubTab == "advanced"
-                ? "Acesse ferramentas adicionais de medição e a sobreposição."
+                : _labSubTab == "overlay"
+                ? "Escolha as métricas para acompanhar sobre a janela do jogo."
                 : "Compare capturas reais do PresentMon. Use pelo menos cinco medições válidas em cada grupo para avaliar a variação.");
 
-        string selectedLabTab = _labSubTab is "cpu-benchmark" or "overlay" or "disk-benchmark" ? "advanced" : _labSubTab;
+        bool isTestTab = _labSubTab is "stability" or "cpu-benchmark" or "disk-benchmark" or "gpu-stress";
         AddSubTabBar(new[]
         {
+            ("tests", "Testes e benchmarks"),
             ("perflab", "Comparar A/B"),
             ("sensors", "Sensores"),
-            ("stability", "Teste CPU/RAM"),
-            ("gpu-stress", "Estresse GPU"),
-            ("advanced", "Mais ferramentas")
-        }, selectedLabTab, selected =>
+            ("overlay", "Sobreposição")
+        }, isTestTab ? "tests" : _labSubTab, selected =>
         {
-            if (_stabilityTestRunning && selected != "stability")
-                _stabilityTestCts?.Cancel();
-            if (_cpuPathBenchmarkRunning && selected != "cpu-benchmark")
-                _cpuPathBenchmarkCts?.Cancel();
-            if (_diskBenchmarkRunning && selected != "disk-benchmark")
-                _diskBenchmarkCts?.Cancel();
-            _labSubTab = selected;
-            RenderActiveSection();
+            if (selected == "tests" && isTestTab) return;
+            OpenPerformanceTool(selected == "tests" ? "stability" : selected);
         });
+
+        if (isTestTab)
+            AddSubTabBar(new[]
+            {
+                ("stability", "Estabilidade CPU/RAM"),
+                ("cpu-benchmark", "Renderização CPU"),
+                ("disk-benchmark", "Benchmark de disco"),
+                ("gpu-stress", "Estresse GPU")
+            }, _labSubTab, OpenPerformanceTool);
 
         if (_labSubTab == "stability")
         {
@@ -4580,12 +4600,10 @@ public partial class MainWindow : Window
         }
         else if (_labSubTab == "cpu-benchmark")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderCpuPathTracingBenchmarkArea(snap);
         }
         else if (_labSubTab == "disk-benchmark")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderDiskBenchmarkArea();
         }
         else if (_labSubTab == "sensors")
@@ -4658,28 +4676,13 @@ public partial class MainWindow : Window
         }
         else if (_labSubTab == "overlay")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderGameOverlayControls();
-        }
-        else if (_labSubTab == "advanced")
-        {
-            RenderPerformanceAdvancedTools();
         }
         else
         {
             AddSectionCard("Área do Laboratório",
                 "Escolha uma das ferramentas disponíveis nesta página.");
         }
-    }
-
-    private void RenderPerformanceAdvancedTools()
-    {
-        AddSectionCard("Ferramentas avançadas", "Medições locais e sobreposição. Cada ensaio é iniciado manualmente.");
-        var options = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        options.Children.Add(CreateQuickCard("01", "Benchmark de CPU", "Ensaio experimental, sem nota comparável", () => OpenPerformanceTool("cpu-benchmark")));
-        options.Children.Add(CreateQuickCard("02", "Sobreposição", "Métricas por cima de jogos em janela", () => OpenPerformanceTool("overlay")));
-        options.Children.Add(CreateQuickCard("03", "Armazenamento", "Leitura e escrita temporárias; resultado inconclusivo se variar muito", () => OpenPerformanceTool("disk-benchmark")));
-        WorkspacePanel.Children.Add(options);
     }
 
     private void RenderDiskBenchmarkArea()
