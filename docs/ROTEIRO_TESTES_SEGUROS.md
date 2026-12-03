@@ -17,6 +17,37 @@ dotnet --version
 powershell.exe -NoProfile -File .\installer\Collect-MyTaliDevEvidence.ps1 -Smoke
 ```
 
+
+Se a política local bloquear scripts `.ps1`, mantenha-a ativa. O bloco abaixo roda a parte nativa em uma janela comum do PowerShell, sem alterar a política. A auditoria estrita para no primeiro erro. Compare as verificações de empacotamento e a abertura DEV com o [CI do commit correspondente](https://github.com/pablohps32-oss/MyTali/actions/workflows/ci.yml). No relatório do PC, marque as etapas que só o CI executou como pendentes locais.
+
+```powershell
+if ((dotnet --version) -ne '10.0.404') { throw 'SDK diferente de 10.0.404' }
+$env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
+$root = (Get-Location).Path
+$run = New-Item -ItemType Directory -Path (
+    Join-Path $root ('artifacts\native-test-' + [Guid]::NewGuid().ToString('N'))
+)
+$oldRepo = $env:THALITA_REPO_ROOT
+$oldTests = $env:THALITA_TEST_ROOT
+$env:THALITA_REPO_ROOT = $root
+$env:THALITA_TEST_ROOT = (New-Item -ItemType Directory -Path (Join-Path $run.FullName 'testdata')).FullName
+try {
+    & dotnet restore dotnet/ProjectThalita.sln -m:1 -p:RequireNuGetAudit=true
+    if ($LASTEXITCODE -ne 0) { throw 'Restore estrito falhou' }
+    & dotnet build dotnet/ProjectThalita.sln -c Release --no-restore -m:1 -warnaserror -p:UseSharedCompilation=false
+    if ($LASTEXITCODE -ne 0) { throw 'Build falhou' }
+    $trxPath = Join-Path $run.FullName 'Tests.trx'
+    & .\dotnet\tests\Thalita.Tests\bin\Release\net10.0-windows\Thalita.Tests.exe -trait- 'Category=Integration' -failSkips -result-trx $trxPath
+    if ($LASTEXITCODE -ne 0) { throw 'Testes falharam ou foram omitidos' }
+    ([xml](Get-Content -LiteralPath $trxPath -Raw -Encoding UTF8)).TestRun.ResultSummary.Counters |
+        Select-Object total, passed, failed, error, notExecuted
+    Get-FileHash -LiteralPath $trxPath -Algorithm SHA256 | Select-Object Algorithm, Hash
+} finally {
+    $env:THALITA_REPO_ROOT = $oldRepo
+    $env:THALITA_TEST_ROOT = $oldTests
+}
+```
+
 - [ ] Abra o diretório `private` indicado no fim. Confira `restore.log`, `nuget-audit.txt`, `build.log`, `Tests.trx` e `validation.json`. O build deve ter **0 erros e 0 avisos**. No TRX, confira `failed=0`, `error=0`, `notExecuted=0` e `passed=total` com pelo menos um teste. A suíte exclui `Category=Integration`.
 - [ ] Confira `preserved-source.log` para **23 arquivos**, `package-verifier.jsonl` para **89 itens e 33 executores**, `SHA256SUMS.txt`, `SBOM.cdx.json` e, em checkout limpo, `archive-verification.txt`. A relação de hashes usa caminhos relativos. A validação do pacote DEV exige pins de confiança vazios e fronteira limpa do Broker.
 - [ ] Confira `smoke.log` com `mainWindowDetected=true` e `responding=true`. Se o Windows bloquear a build sem assinatura, anote **Bloqueado** e mantenha as proteções ativas. Teste **Aplicação Real**, Broker elevado e instalação na Parte 2 com pacote assinado. No PC real, mantenha qualquer build em **Simulação**.
