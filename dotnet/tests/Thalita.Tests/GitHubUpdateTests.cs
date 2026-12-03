@@ -46,13 +46,22 @@ public sealed class GitHubUpdateTests
         Assert.Null(GitHubUpdateCatalog.Select(JsonSerializer.SerializeToUtf8Bytes(new[] { Entry("9.0.0-beta.1", false) }), "3.2.3", "stable"));
     }
     [Fact]
-    public void Preferences_DefaultToManualStableAndRateLimitOptedInChecks()
+    public void Preferences_KeepLegacyChannelAndDisableAutomaticChecks()
     {
-        var now = DateTimeOffset.UtcNow;
-        Assert.False(UpdatePreferencesStore.ShouldCheck(new(), now));
-        Assert.True(UpdatePreferencesStore.ShouldCheck(new(CheckAutomatically: true), now));
-        Assert.False(UpdatePreferencesStore.ShouldCheck(new(CheckAutomatically: true, LastCheckUtc: now.AddHours(-23)), now));
-        Assert.True(UpdatePreferencesStore.ShouldCheck(new(CheckAutomatically: true, LastCheckUtc: now.AddHours(-25)), now));
+        string directory = Directory.CreateTempSubdirectory("MyTali-update-preferences-").FullName;
+        try
+        {
+            string path = Path.Combine(directory, "update-preferences.json");
+            Assert.Equal(new UpdatePreferences(), UpdatePreferencesStore.Load(path));
+            var legacy = new UpdatePreferences("beta", CheckAutomatically: true, LastCheckUtc: DateTimeOffset.UnixEpoch);
+            File.WriteAllText(path, JsonSerializer.Serialize(legacy));
+            Assert.Equal(legacy with { CheckAutomatically = false }, UpdatePreferencesStore.Load(path));
+
+            UpdatePreferencesStore.Save(legacy, path);
+            var saved = JsonSerializer.Deserialize<UpdatePreferences>(File.ReadAllText(path));
+            Assert.Equal(legacy with { CheckAutomatically = false }, saved);
+        }
+        finally { Directory.Delete(directory, recursive: true); }
     }
     [Theory]
     [InlineData("https://release-assets.githubusercontent.com/a?token=short-lived", true)]

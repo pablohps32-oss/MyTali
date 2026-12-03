@@ -27,7 +27,7 @@ Esta é a publicação da fonte da beta **3.2.3**. Ainda não há uma release co
 
 O catálogo e os coletores originais foram preservados. Na comparação local anterior à publicação, as 89 definições e os mesmos 33 identificadores com executor habilitado corresponderam ao aplicativo original. Os demais itens mantêm as restrições existentes. As amostras de clock foram semelhantes entre original e corrigido, mas não certificam precisão física por núcleo ou do overclock.
 
-A rodada adicional da Beta 2 aprovou 623 testes gerais, oito casos adicionais de falha de download e testes reais dos instaladores públicos em Windows Server 2025 descartável. Instalação limpa, atualização 3.2.2 para 3.2.3, falha antes da substituição de arquivos, desinstalação e preservação de dados sintéticos foram verificadas. A comparação de clock entre os binários original e Beta 2 também foi executada na sessão nativa do usuário. Veja [o relatório com evidências e limites](VALIDATION_BETA2_20261202.md). Validação interativa no Windows 11, outros hardwares, precisão física do clock e confiança pública continuam pendentes; os gates correspondentes permanecem abertos.
+O CI gera o **Estado de validação** de cada commit a partir do TRX e dos resultados das etapas. Consulte os [artefatos do CI](https://github.com/pablohps32-oss/MyTali/actions/workflows/ci.yml) e o [checklist](RELEASE_CHECKLIST.md). O [relatório da Beta 2](VALIDATION_BETA2_20261202.md) preserva as evidências históricas do instalador e do clock. Veja também [Desinstalar o My Tali](UNINSTALL.md).
 
 ## Compilar e testar
 

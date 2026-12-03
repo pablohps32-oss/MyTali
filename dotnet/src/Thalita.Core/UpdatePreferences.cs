@@ -30,8 +30,10 @@ public static class UpdatePreferencesStore
         }
         finally { if (File.Exists(temp)) File.Delete(temp); }
     }
-    public static bool ShouldCheck(UpdatePreferences preferences, DateTimeOffset now) =>
-        preferences.CheckAutomatically && (preferences.LastCheckUtc is null ||
-        preferences.LastCheckUtc > now.AddMinutes(5) || now - preferences.LastCheckUtc >= TimeSpan.FromHours(24));
-    private static UpdatePreferences Normalize(UpdatePreferences p) => p with { Channel = p.Channel == "beta" ? "beta" : "stable" };
+    private static UpdatePreferences Normalize(UpdatePreferences preferences) => preferences with
+    {
+        Channel = preferences.Channel == "beta" ? "beta" : "stable",
+        // Honor the saved channel while ignoring automatic checks in preferences from older versions.
+        CheckAutomatically = false
+    };
 }

@@ -10,7 +10,7 @@ O My Tali não possui assinatura pública aprovada. Certificados locais de teste
 - Revisor de contribuições externas: pablohps32-oss.
 - Aprovador de solicitações de assinatura e releases: pablohps32-oss.
 
-Contribuições externas e alterações de workflow devem ser revisadas antes de entrar na branch de release. Solicitações de assinatura exigirão aprovação manual do mantenedor e autenticação multifator nas contas pertinentes. A configuração de MFA ainda precisa ser confirmada pelo proprietário; este documento não a declara concluída.
+Contribuições externas e alterações de workflow devem ser revisadas antes de entrar na branch de release. Solicitações de assinatura exigirão aprovação manual do mantenedor e autenticação multifator nas contas pertinentes. A confirmação de MFA nas contas pertinentes permanece pendente.
 
 ## Processo planejado
 
@@ -19,7 +19,8 @@ Contribuições externas e alterações de workflow devem ser revisadas antes de
 3. Calcular o SHA-256 do Broker já assinado.
 4. Compilar a interface com esse hash e a identidade pública do signatário. Assinar a interface e os demais componentes próprios requeridos pelo provedor.
 5. Empacotar exatamente os arquivos conferidos, assinar o instalador e verificar assinaturas, hashes e o caminho completo UI/Broker numa instalação de teste.
-6. Associar o download ao commit da fonte correspondente, aos resultados dos testes e aos hashes públicos.
+6. Gerar e assinar o manifesto após calcular o hash e o tamanho do instalador final. Prepare a sobreposição de chaves para rotação. O descritor update-trust.json é informativo.
+7. Associar o download ao commit da fonte correspondente, aos resultados dos testes e aos hashes públicos.
 
 A identidade de assinatura futura não deve ser fixada por adivinhação. Os parâmetros e a integração só serão habilitados após aprovação e configuração real no provedor. Segredos nunca devem ficar na fonte, em artefatos de CI ou em logs.
 

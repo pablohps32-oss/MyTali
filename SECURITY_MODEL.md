@@ -8,13 +8,13 @@ Diários legados encontrados em `%LocalAppData%\ProjectThalita\sessions` são co
 
 `LogSanitizer` é aplicado ao histórico local, campos humanos do diário, relatório de sistema e pacote de suporte; remove dados de usuário/máquina, SIDs, e-mails, caminhos, endereços e GUIDs. Campos estruturados estritamente necessários à recuperação, como caminho original da quarentena, permanecem no diário protegido e não são incluídos no pacote de suporte. O exportador é acionado manualmente, mostra prévia com confirmação padrão “Não” e não envia dados pela rede.
 
-A classificação de SFC usa o código de saída e o texto reconhecido; se o texto disser “sem violações” e o trecho novo do `CBS.log` indicar falha de reparo, o resultado é inconclusivo. O trecho é limitado a 2 MiB e a execução real de SFC/CBS não foi repetida nesta rodada. Testes MTP da implementação: 465 total, 463 aprovados, 0 falhas e 2 ignorados por permissão. Evidência em `evidence/phase1/ledger-sanitizer-tests-final.trx` e `ledger-sanitizer-build-final.log`.
+A classificação de SFC usa o código de saída e o texto reconhecido; se o texto disser “sem violações” e o trecho novo do `CBS.log` indicar falha de reparo, o resultado é inconclusivo. O trecho é limitado a 2 MiB e a execução real de SFC/CBS não foi repetida nesta rodada. Esse ensaio é histórico. Consulte os artefatos do CI para a validação do commit atual.
 
 ## Política de configuração de rede — 22/11/2026
 
 O Broker rejeita novas escritas de rede nos itens NET-01/02/03/05/06/07 e nos reparos legados L01/L02. Isso cobre alterações de EEE, RSS, autotuning TCP, consulta NCSI, moderação de interrupções, RSC e a chave de compatibilidade IPv6. `NET-04` consulta MTU somente para diagnóstico. A política existe no catálogo e é reforçada no Broker antes do despacho real.
 
-Os caminhos autenticados de reversão não foram removidos: se houver uma intenção anterior válida no diário, o Broker ainda pode restaurar o estado original para recuperação. Nenhuma alteração de rede foi executada durante a implementação. Build Release: 0 erros e 16 avisos NU1900/NU1905. Suíte MTP direta: 430 casos, 429 aprovados, 0 falhas e 1 integração ignorada por acesso negado ao provedor Defender (`evidence/phase1/network-policy-tests.xml`). Aplicação/reversão em Windows real permanece não validada.
+Os caminhos autenticados de reversão não foram removidos: se houver uma intenção anterior válida no diário, o Broker ainda pode restaurar o estado original para recuperação. Nenhuma alteração de rede foi executada durante a implementação. Na rodada histórica, a auditoria NuGet ficou indisponível e o provedor do Defender negou acesso no teste de integração. A reversão real exige validação isolada.
 
 ## Atualização de endurecimento parcial — 22/11/2026
 
@@ -24,9 +24,7 @@ O IPC usa prefixo de tamanho, request até 64 KiB, resposta até 1 MiB, uma cone
 
 ## Evidência de higiene do payload — 22/11/2026
 
-A UI e o Broker foram publicados em uma pasta nova, com saída autocontida `win-x64`, PDBs desativados e a poda limitada ao diretório `dist` recém-criado. A saída medida ficou em 295 arquivos/169.087.515 bytes, contra 188.088.973 bytes na pasta de referência anterior (redução observada de 19.001.458 bytes). Não foram encontrados arquivos PDB, `Mono.Posix.NETStandard.dll`, `MonoPosixHelper.dll`, `libMonoPosixHelper.dll` ou `msquic.dll`; o Broker deps não contém LibreHardwareMonitor, HidSharp, DiskInfoToolkit ou RAMSPDToolkit. A pasta de referência não foi alterada.
-
-Limite importante: `MyTali.deps.json` ainda declara `Mono.Posix.NETStandard` transitivamente, embora a DLL e auxiliares tenham sido removidos do payload. O app não foi iniciado a partir dessa publicação nesta validação; sensor e inicialização podem falhar se houver resolução dessa dependência. A poda só é candidata até um smoke do runtime na máquina/VM.
+A rodada histórica removeu a DLL gerenciada do Mono. O smoke desta rodada identificou que o LibreHardwareMonitor carrega a DLL no Windows; a poda passa a conservá-la e a remover os auxiliares nativos Mono, msquic e PDB. Confira as evidências do payload no CI.
 
 Os manifestos declaram PerMonitorV2 na UI, `longPathAware` nos dois executáveis e mantêm as fronteiras `asInvoker`/`requireAdministrator`. Os testes XML dos manifestos passam; isso não equivale a validação visual em escala 100–200%.
 
@@ -231,7 +229,7 @@ O atualizador só é acessado pela tela Sobre e permanece desativado quando falt
 
 O download é limitado a 1 GiB e gravado em `%LocalAppData%\ProjectThalita\updates` com ACL protegida para o usuário atual, Administrators e SYSTEM. A verificação do hash e Authenticode mantém o instalador aberto sem compartilhamento de escrita/remoção até a chamada explícita de `runas`. O UAC não é silencioso. Nenhuma chave privada, credencial, URL real ou chave de produção foi adicionada ao código.
 
-Validação automática local: build Release e 10 testes direcionados passaram, incluindo manifesto adulterado/expirado, downgrade, hosts, thumbprint, JSON ambíguo, hash incorreto, executável sem assinatura e redirecionamento. Evidências: `evidence/phase4/build-release.log`, `update-manifest-tests.log` e `update-manifest-tests.trx`. Acesso ao domínio real, manifesto publicado, atualização ponta a ponta, assinatura/cadeia do certificado do titular, execução UAC e instalação/rollback em VM continuam NÃO VALIDADOS. O gate `UpdateSecurity` permanece falso.
+Validação automática local: build Release e 10 testes direcionados passaram, incluindo manifesto adulterado/expirado, downgrade, hosts, thumbprint, JSON ambíguo, hash incorreto, executável sem assinatura e redirecionamento. O gate de atualização também exige validação com os binários assinados no ambiente de destino.
 
 ## Medições somente leitura e benchmark local — fase 5 (22/11/2026)
 
@@ -241,16 +239,16 @@ O benchmark de armazenamento exige escolha manual da pasta e uma confirmação. 
 
 Se o sensor térmico da CPU estiver indisponível, o modo de estabilidade limitado só é liberado por confirmação explícita, apenas para CPU, até 2 minutos, no máximo 2 threads e 50% de intensidade. Sem leitura térmica, não existe proteção térmica medida; teste de RAM permanece bloqueado. Quando há sensor, a trava térmica normal continua obrigatória. Hashes determinísticos de workers são comparados como verificação de consistência; isso não certifica a estabilidade do hardware.
 
-Build Release e testes automatizados da fase 5 são registrados em `evidence/phase5/`. O benchmark físico de armazenamento não foi executado nesta rodada; DPI/inspeção visual, VM, cargas reais de GPU/disco, fabricantes variados, telemetria NVML e medição de gargalo por núcleo continuam NÃO VALIDADOS.
+Build Release e testes automatizados da fase 5 foram registrados localmente na rodada histórica. O benchmark físico de armazenamento não foi executado nesta rodada; DPI/inspeção visual, VM, cargas reais de GPU/disco, fabricantes variados, telemetria NVML e medição de gargalo por núcleo continuam NÃO VALIDADOS.
 
 ## Fase 6 — tarefas de diagnóstico opcionais com caminhos exatos
 
 PRI-04 usa somente a API COM do Agendador de Tarefas e uma allowlist imutável de pares caminho/nome: CEIP `Consolidator`, `KernelCeipTask`, `UsbCeip`, `Uploader`; Bluetooth `BthSQM`; DiskDiagnostic `DiskDiagnosticDataCollector`; Windows Error Reporting `QueueReporting`; NetTrace `GatherNetworkInfo`. O Broker grava uma intenção por tarefa no diário HMAC antes da alteração, verifica o estado após desabilitar e tenta restaurar as anteriores se o lote falhar. A reversão individual compara o estado atual com o estado esperado e original. Pasta ausente é ignorada; erro de consulta/permissão interrompe antes da escrita. Defender, Update e outras pastas/tarefas não são aceitos.
 
-Validação: build Release e testes automatizados de allowlist/rollback passaram em `evidence/phase6/`. A consulta COM nesta conta retornou acesso negado, sem alteração. Não foi executada desativação real nem reversão em VM. A lista não comprova que tarefas opcionais existam em todas as edições do Windows.
+Validação: build Release e testes automatizados de allowlist/rollback passaram na rodada histórica. A consulta COM nesta conta retornou acesso negado, sem alteração. Não foi executada desativação real nem reversão em VM. A lista não comprova que tarefas opcionais existam em todas as edições do Windows.
 
 Não implementado nesta fase: StartupApproved, SwapEffectUpgradeEnable, reversão em lote por categoria entre sessões e limpeza da standby list. O serviço de ponto de restauração não muda a política de frequência nem habilita Proteção do Sistema; se o Windows recusar o ponto, permanece o fluxo explícito de cancelamento/continuação já existente.
 
 ## Entrega de fontes — 23/11/2026
 
-A pasta MyTali-source-3.2.0 é uma cópia de arquivos-fonte existentes no worktree, não uma distribuição instalável. O empacotamento exclui binários, PDB, caches, fontes sincronizadas read-only e arquivos de segredo detectáveis. A compilação de origem não valida UAC, ACL de instalação, confiança Authenticode, VM, mutações de sistema ou ausência de vulnerabilidades em dependências. O ZIP não é assinado; confira o SHA-256 publicado junto ao manifesto externo antes de arquivar.
+Use a fonte do commit correspondente ao binário. Verifique o SHA-256 do arquivo e a correspondência com o commit conforme o [checklist](RELEASE_CHECKLIST.md).

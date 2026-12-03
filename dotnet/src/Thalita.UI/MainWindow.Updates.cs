@@ -47,24 +47,6 @@ public partial class MainWindow
         };
         options.Children.Add(channel);
 
-        var automatic = new CheckBox { Content = "Verificar automaticamente, no máximo uma vez por dia", IsChecked = preferences.CheckAutomatically };
-        automatic.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
-        automatic.SetBinding(UIElement.IsEnabledProperty, new Binding(nameof(UpdateScreenState.CanInteract)) { Source = _updateScreen });
-        automatic.ToolTip = "Opcional. O GitHub recebe a conexão e pode ver o IP. A instalação sempre depende de sua decisão.";
-        bool restoringAutomatic = false;
-        void SaveAutomaticPreference()
-        {
-            if (restoringAutomatic) return;
-            UpdatePreferences previous = UpdatePreferencesStore.Load();
-            if (SaveUpdatePreferences(previous with { CheckAutomatically = automatic.IsChecked == true })) return;
-            restoringAutomatic = true;
-            automatic.SetCurrentValue(CheckBox.IsCheckedProperty, previous.CheckAutomatically);
-            restoringAutomatic = false;
-            UpdateStatus = "Não foi possível salvar a consulta automática. A preferência anterior foi mantida.";
-        }
-        automatic.Checked += (_, _) => SaveAutomaticPreference();
-        automatic.Unchecked += (_, _) => SaveAutomaticPreference();
-        options.Children.Add(automatic);
         WorkspacePanel.Children.Add(options);
 
         var actions = new StackPanel();
@@ -100,8 +82,7 @@ public partial class MainWindow
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { AppendLog("[Atualização] Não foi possível salvar a preferência local."); return false; }
     }
 
-    private async Task CheckForUpdatesAsync() => await CheckGitHubUpdatesAsync(false);
-    private async Task InitializeUpdatesAsync()
+    private void InitializeUpdates()
     {
         UpdatePreferences preferences = UpdatePreferencesStore.Load();
         _updateScreen.TrySelectChannel(preferences.Channel);
@@ -118,13 +99,12 @@ public partial class MainWindow
             }
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException) { AppendLog("[Atualização] Não foi possível ler a confirmação local da instalação."); }
-        if (UpdatePreferencesStore.ShouldCheck(preferences, DateTimeOffset.UtcNow)) await CheckGitHubUpdatesAsync(true);
     }
 
     private bool UpdateInstallationBlocked => _modeLock.TransactionInProgress || _completeRunning || _stabilityTestRunning ||
         _cpuPathBenchmarkRunning || _diskBenchmarkRunning || _presentMonCaptureRunning || _gpuStressWindow?.IsRunning == true || _networkDiagnosticBusy;
 
-    private async Task CheckGitHubUpdatesAsync(bool automatic)
+    private async Task CheckForUpdatesAsync()
     {
         if (_updateScreen.IsChecking || _windowClosing || _exitRequested) return;
         var preferences = UpdatePreferencesStore.Load();
@@ -132,21 +112,15 @@ public partial class MainWindow
         bool installerStarted = false;
         try
         {
-            if (!SaveUpdatePreferences(preferences with { LastCheckUtc = DateTimeOffset.UtcNow }) && automatic)
-            {
-                UpdateStatus = "Não foi possível registrar a consulta automática. Use a verificação manual.";
-                return;
-            }
             using var catalog = new GitHubUpdateCatalog();
             GitHubUpdateRelease? release = await catalog.CheckAsync(ReleaseVersionText, preferences.Channel);
             if (release is null)
             {
                 UpdateStatus = $"Nenhuma versão mais recente encontrada no canal {(preferences.Channel == "beta" ? "beta" : "estável")}.";
-                if (!automatic) MessageBox.Show(this, UpdateStatus, "My Tali — atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(this, UpdateStatus, "My Tali — atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             UpdateStatus = $"Nova versão disponível: {release.Version}. Abra Sobre para verificar e instalar.";
-            if (automatic) { AppendLog("[Atualização] " + UpdateStatus); if (!UpdateInstallationBlocked) TxtLockStatus.Text = UpdateStatus; return; }
             if (UpdateInstallationBlocked) { MessageBox.Show(this, "Conclua a operação ou o teste em andamento antes de atualizar.", "My Tali — operação em andamento"); return; }
             SignedUpdateTrustPolicy? policy = TryGetGitHubUpdatePolicy(release, preferences.Channel);
             if (policy is null)
@@ -189,7 +163,7 @@ public partial class MainWindow
                 ? "O instalador foi iniciado, mas sua conclusão ainda não foi confirmada. Confira a versão na próxima abertura."
                 : "Não foi possível concluir a atualização. A versão instalada foi preservada.";
             AppendLog($"[Atualização] Falha ({ex.GetType().Name}); nenhum sucesso de instalação foi anunciado.");
-            if (!automatic) MessageBox.Show(this, UpdateStatus + "\n\n" + ex.Message, "My Tali — atualização indisponível", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(this, UpdateStatus + "\n\n" + ex.Message, "My Tali — atualização indisponível", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
         finally { _updateScreen.EndCheck(); }
     }

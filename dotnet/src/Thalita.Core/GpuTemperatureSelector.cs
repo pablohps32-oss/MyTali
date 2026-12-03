@@ -70,16 +70,17 @@ public static class GpuTemperatureSelector
             return GpuTemperatureSensorKind.MemoryJunction;
         if (ContainsAny(name, "hot spot", "hotspot", "hot-spot"))
             return GpuTemperatureSensorKind.HotSpot;
-        // GPU core / GPU temperature / edge = the value drivers report as "GPU temp".
-        return GpuTemperatureSensorKind.Core;
+        return name.Trim().ToUpperInvariant() switch
+        {
+            "GPU CORE" or "GPU TEMPERATURE" or "GPU TEMP" or "GPU EDGE" or "EDGE" or "CORE" or "GPU" =>
+                GpuTemperatureSensorKind.Core,
+            _ => GpuTemperatureSensorKind.Unknown
+        };
     }
 
     /// <summary>True when this sensor must never be presented as the headline GPU temperature.</summary>
     public static bool IsExcludedFromGpuTemperature(HardwareSensorReading reading) =>
-        Classify(reading) is GpuTemperatureSensorKind.NonGpu
-            or GpuTemperatureSensorKind.Threshold
-            or GpuTemperatureSensorKind.MemoryJunction
-            or GpuTemperatureSensorKind.HotSpot;
+        Classify(reading) != GpuTemperatureSensorKind.Core;
 
     /// <summary>
     /// Selects the GPU core temperature. <paramref name="preferredSensorId"/> lets the user pin a sensor.

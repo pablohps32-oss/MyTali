@@ -201,15 +201,29 @@ if ($PackageRelease) {
                 -not (Test-Path -LiteralPath $evidencePath -PathType Leaf)) {
                 throw "Gate '$($gate.id)' foi marcado verdadeiro, mas a evidência não existe dentro do repositório: $relativeEvidence"
             }
+            $evidenceItem = Get-Item -LiteralPath $evidencePath -Force
+            if ($evidenceItem.Length -eq 0 -or ($evidenceItem.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+                throw "Gate '$($gate.id)' exige um arquivo de evidência não vazio e sem redirecionamento."
+            }
+            for ($parent = $evidenceItem.Directory; $parent -and $parent.FullName.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase); $parent = $parent.Parent) {
+                if ($parent.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                    throw "Gate '$($gate.id)' tem redirecionamento na pasta de evidência."
+                }
+            }
         }
     }
     $requiredGates = @(
         'SourceRestore', 'ReleaseBuild', 'AutomatedTests', 'NuGetVulnerabilityAudit', 'PayloadHygiene', 'BrokerDependencyBoundary', 'Sbom', 'SourceArchiveIntegrity',
         'ProtectedAclRuntime',
         'UiDpiSmoke', 'BrokerSecurity', 'InstallUpgradeUninstall', 'Authenticode', 'PerformanceBaseline',
-        'HardwareCompatibility', 'ResearchReviewed', 'UpdateSecurity'
+        'HardwareCompatibility', 'ResearchReviewed', 'UpdateSecurity',
+        'UpdateManifestContract', 'BrokerTrustAutomatedChecks', 'PipeFuzzIntegration', 'LegacyJournalReadOnlyCopy',
+        'LogSanitization', 'SfcCbsConflictHandling', 'InstallerContractStatic', 'ReleaseGateEvidenceValidation',
+        'DxgiVideoMemoryRead', 'DiskBenchmarkStatistics', 'LimitedCpuStabilityPolicy', 'PrivacyTaskAllowlist'
     )
-    $unpassedGates = @($requiredGates | Where-Object { -not $gateMap.ContainsKey($_) -or $gateMap[$_].status -ne $true })
+    $unpassedGates = @($requiredGates | Where-Object {
+        -not $gateMap.ContainsKey($_) -or $gateMap[$_].status -isnot [bool] -or $gateMap[$_].status -ne $true
+    })
     if ($unpassedGates.Count -gt 0) {
         throw "Release bloqueado; estes gates não estão aprovados: $($unpassedGates -join ', ')"
     }

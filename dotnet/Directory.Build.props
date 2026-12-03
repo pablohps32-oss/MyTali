@@ -9,7 +9,8 @@
     <Company>Pablo H. P. Silva (Sable)</Company>
     <Product>My Tali</Product>
     <SatelliteResourceLanguages>pt-BR;en</SatelliteResourceLanguages>
-    <Copyright>© 2026 Pablo H. P. Silva. Licenciado sob GNU GPL v3.0. Thalita Azevedo d M é a inspiração do projeto.</Copyright>
+    <Copyright>© 2026 Pablo H. P. Silva. Licenciado sob GNU GPL versão 3 (GPL-3.0-only).</Copyright>
+    <RequireNuGetAudit Condition="'$(RequireNuGetAudit)' == ''">true</RequireNuGetAudit>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
     <NuGetAuditLevel>low</NuGetAuditLevel>
