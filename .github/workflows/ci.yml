@@ -97,8 +97,9 @@ jobs:
           dotnet publish dotnet/src/Thalita.UI/Thalita.UI.csproj -c Release -r win-x64 --self-contained true -m:1 -p:RequireNuGetAudit=true -p:UseSharedCompilation=false -o artifacts/development
           if ($LASTEXITCODE -ne 0) { throw "Publish failed: $LASTEXITCODE" }
           ./installer/Prune-ReleasePayload.ps1 -PackageRoot artifacts/development 6>&1 | Tee-Object artifacts/reports/prune.log
-      - name: Verify payload and smoke application process
+      - name: Verify payload and smoke the development window
         id: smoke
+        timeout-minutes: 2
         run: ./installer/Test-DevelopmentWindow.ps1 -PackageRoot artifacts/development | Tee-Object artifacts/reports/development-smoke.log
       - name: Record development package hashes and SBOM
         id: payloadEvidence

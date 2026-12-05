@@ -15,8 +15,9 @@ public sealed class ManifestPolicyTests
     {
         XDocument manifest = LoadManifest("ui.manifest");
         XElement application = Assert.Single(manifest.Root!.Elements(AssemblyV3 + "application"));
-        XElement settings = application.Element(WindowsSettings2005 + "windowsSettings")!;
+        XElement settings = Assert.Single(application.Elements(AssemblyV3 + "windowsSettings"));
 
+        Assert.Equal("true/pm", (string?)settings.Element(WindowsSettings2005 + "dpiAware"));
         Assert.Equal("PerMonitorV2", (string?)settings.Element(WindowsSettings2016 + "dpiAwareness"));
         Assert.Equal("true", (string?)settings.Element(WindowsSettings2016 + "longPathAware"));
         Assert.Equal("asInvoker", GetExecutionLevel(manifest));

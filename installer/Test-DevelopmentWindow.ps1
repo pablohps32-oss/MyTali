@@ -14,19 +14,80 @@ $exe = Join-Path $package 'MyTali.exe'
 $signature = Get-AuthenticodeSignature -LiteralPath $exe
 if ($signature.Status -ne 'NotSigned') { throw "Expected an unsigned development program: $($signature.Status)" }
 
+Add-Type -AssemblyName UIAutomationClient,UIAutomationTypes
+if (-not ('MyTaliWindowProbe' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+
+public static class MyTaliWindowProbe
+{
+    [DllImport("user32.dll", ExactSpelling = true)]
+    public static extern uint GetDpiForWindow(IntPtr window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr GetWindowDpiAwarenessContext(IntPtr window);
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool AreDpiAwarenessContextsEqual(IntPtr left, IntPtr right);
+
+    public static bool IsPerMonitorV2(IntPtr window)
+    {
+        return AreDpiAwarenessContextsEqual(GetWindowDpiAwarenessContext(window), new IntPtr(-4));
+    }
+}
+'@
+}
+
 $process = Start-Process -FilePath $exe -WorkingDirectory $package -WindowStyle Hidden -PassThru
 try {
-    Start-Sleep -Seconds 10
-    $process.Refresh()
-    if ($process.HasExited) { throw "The development process exited with code $($process.ExitCode)." }
+    $window = [IntPtr]::Zero
+    $timer = [Diagnostics.Stopwatch]::StartNew()
+    do {
+        $process.Refresh()
+        if ($process.HasExited) { throw "The development process exited with code $($process.ExitCode)." }
+        $window = $process.MainWindowHandle
+        if ($window -ne [IntPtr]::Zero -and $process.Responding) { break }
+        Start-Sleep -Milliseconds 300
+    } while ($timer.Elapsed.TotalSeconds -lt 30)
+    if ($window -eq [IntPtr]::Zero -or !$process.Responding) {
+        throw 'No responding main window was observed within 30 seconds.'
+    }
+
+    $dpi = [MyTaliWindowProbe]::GetDpiForWindow($window)
+    $perMonitorV2 = [MyTaliWindowProbe]::IsPerMonitorV2($window)
+    $automation = [System.Windows.Automation.AutomationElement]::FromHandle($window)
+    $controls = [ordered]@{}
+    $simulation = $null
+    foreach ($id in @('ChkSimulation', 'BtnThemeToggle', 'BtnRefreshHw')) {
+        $condition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $id)
+        $element = $automation.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        $controls[$id] = ($null -ne $element -and -not [string]::IsNullOrWhiteSpace($element.Current.Name))
+        if ($id -eq 'ChkSimulation' -and $null -ne $element) {
+            $toggle = $null
+            if ($element.TryGetCurrentPattern([System.Windows.Automation.TogglePattern]::Pattern, [ref]$toggle)) {
+                $simulation = [string]$toggle.Current.ToggleState
+            }
+        }
+    }
+
     @{
-        check = 'development-process-liveness'
+        check = 'development-window-smoke'
         responding = $process.Responding
-        mainWindowDetected = ($process.MainWindowHandle -ne 0)
+        mainWindowDetected = $true
+        dpi = $dpi
+        perMonitorV2 = $perMonitorV2
+        accessibleControlNames = $controls
+        simulationToggle = $simulation
         version = (Get-Item -LiteralPath $exe).VersionInfo.ProductVersion
         exeSha256 = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
-    } | ConvertTo-Json
-    if (!$process.Responding) { throw 'The development process is not responding.' }
+    } | ConvertTo-Json -Depth 4
+    if (!$process.Responding -or $dpi -eq 0 -or !$perMonitorV2 -or
+        $simulation -ne 'On' -or $controls.Values -contains $false) {
+        throw 'Development window failed DPI, accessibility, responsiveness, or simulation checks.'
+    }
 } finally {
     if (!$process.HasExited) {
         [void]$process.CloseMainWindow()
