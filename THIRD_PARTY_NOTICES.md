@@ -27,7 +27,7 @@ O `Thalita.Broker.deps.json` da publicação examinada contém `System.CodeDom` 
 - LibreHardwareMonitorLib e seus avisos de dependências: `licenses/MPL-2.0.txt` e `licenses/LibreHardwareMonitor-THIRD-PARTY-NOTICES.txt`. O aviso upstream identifica PawnIO.Modules e sua licença LGPL-2.1; nenhum driver `WinRing0` ou instalador do PawnIO é incluído ou instalado pelo My Tali.
 - Vortice.Windows: aviso MIT integral em `licenses/Vortice.Windows-MIT.txt`.
 - HidSharp: o metadado do pacote aponta para `LICENSE.txt` sob Apache-2.0. A distribuição de fonte deve carregar o aviso correspondente ao arquivo efetivamente distribuído; confirmar a cópia no pacote de release final antes da publicação.
-- `Mono.Posix.NETStandard` 1.0.0 continua presente como dependência transitiva no arquivo `MyTali.deps.json` da publicação, mas a DLL gerenciada e os auxiliares nativos Mono foram removidos do payload win-x64 por `Prune-ReleasePayload.ps1`. Essa diferença entre metadados e arquivos é explícita e requer smoke de runtime com sensores na build final antes de declarar a poda validada para release.
+- `Mono.Posix.NETStandard` 1.0.0 é carregado pelo LibreHardwareMonitor no Windows. A UI conserva a DLL gerenciada e a poda remove os auxiliares nativos. O metadado do pacote indica © Microsoft Corporation e aponta para os [termos upstream do Mono](https://go.microsoft.com/fwlink/?linkid=869050), preservados em [licenses/Mono-THIRD-PARTY-NOTICES.txt](licenses/Mono-THIRD-PARTY-NOTICES.txt). Confira os avisos com o payload final.
 
 ## Componentes que não são distribuídos
 

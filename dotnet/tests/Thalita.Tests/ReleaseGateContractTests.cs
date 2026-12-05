@@ -14,7 +14,10 @@ public sealed class ReleaseGateContractTests
 
         Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("My Tali", document.RootElement.GetProperty("product").GetString());
-        foreach (JsonElement gate in document.RootElement.GetProperty("gates").EnumerateArray())
+        JsonElement gates = document.RootElement.GetProperty("gates");
+        Assert.Equal(29, gates.GetArrayLength());
+        Assert.Equal(29, gates.EnumerateArray().Select(gate => gate.GetProperty("id").GetString()).Distinct(StringComparer.OrdinalIgnoreCase).Count());
+        foreach (JsonElement gate in gates.EnumerateArray())
         {
             Assert.Contains(gate.GetProperty("type").GetString(), new[] { "auto", "manual" });
             if (!gate.GetProperty("status").GetBoolean()) continue;
@@ -28,6 +31,7 @@ public sealed class ReleaseGateContractTests
             string prefix = Path.GetFullPath(root).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             Assert.StartsWith(prefix, evidencePath, StringComparison.OrdinalIgnoreCase);
             Assert.True(File.Exists(evidencePath), $"True gate evidence file is absent: {evidence}");
+            Assert.True(new FileInfo(evidencePath).Length > 0, $"True gate evidence is empty: {evidence}");
         }
     }
 
@@ -44,6 +48,14 @@ public sealed class ReleaseGateContractTests
         Assert.Contains("'InstallUpgradeUninstall'", script, StringComparison.Ordinal);
         Assert.Contains("'UpdateSecurity'", script, StringComparison.Ordinal);
         Assert.Contains("'ResearchReviewed'", script, StringComparison.Ordinal);
+        int start = script.IndexOf("$requiredGates = @(", StringComparison.Ordinal);
+        Assert.True(start >= 0, "Production gate allowlist is absent.");
+        int end = script.IndexOf("$unpassedGates", start, StringComparison.Ordinal);
+        Assert.True(end > start, "Production gate approval check is absent.");
+        string requiredGates = script[start..end];
+        using JsonDocument ledger = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "RELEASE_GATES.json")));
+        foreach (JsonElement gate in ledger.RootElement.GetProperty("gates").EnumerateArray())
+            Assert.Contains($"'{gate.GetProperty("id").GetString()}'", requiredGates, StringComparison.Ordinal);
     }
 
     private static string FindRepositoryRoot()

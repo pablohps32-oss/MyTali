@@ -335,7 +335,8 @@ public sealed class PresentMonLiveFrameAccumulator
             _separator = line.Contains(';') && !line.Contains(',') ? ';' : ',';
             string[] headers = PresentMonCsvParser.SplitCsvLine(line, _separator);
             _frameTimeColumn = FindColumnIndex(headers, FrameTimeColumns);
-            _headerRead = true;
+            // Startup text and diagnostics can precede the CSV header on stdout.
+            _headerRead = _frameTimeColumn >= 0;
             return null;
         }
 

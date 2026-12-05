@@ -86,7 +86,9 @@ public static class OverlayGpuTelemetry
             && (!string.Equals(sensorType, "Temperature", StringComparison.OrdinalIgnoreCase)
                 // Never present VRAM/memory-junction, hot-spot, or threshold readings as headline GPU temperature.
                 || !GpuTemperatureSelector.IsExcludedFromGpuTemperature(reading))
-            && reading.Value is double value && double.IsFinite(value))
+            && reading.Value is double value && double.IsFinite(value)
+            && (!string.Equals(sensorType, "Temperature", StringComparison.OrdinalIgnoreCase) ||
+                (reading.Unit == "°C" && TemperatureSampleSummaryPolicy.IsValid(value))))
         .OrderBy(reading => PreferenceRank(reading.SensorName, preferredNames))
         .ThenBy(reading => reading.SensorName, StringComparer.OrdinalIgnoreCase)
         .FirstOrDefault();
@@ -109,6 +111,8 @@ public static class OverlayGpuTelemetry
                 ? $"temp {Format(reading.Temperature, "°C")} · máx {summary.MaximumC:0.#} °C · média {summary.AverageC:0.#} °C ({TemperatureSampleSummaryPolicy.FormatSampleCount(summary.SampleCount)})"
                 : $"temp {Format(reading.Temperature, "°C")}"
             : "temp Indisponível";
+        if (reading.Temperature is { } sensor)
+            temperature += $" · sensor {sensor.SensorName}";
         return string.Create(CultureInfo.CurrentCulture,
             $"{name}: uso {Format(reading.Load, "%")} · {temperature} · clock {Format(reading.Clock, "MHz")} · energia {Format(reading.Power, "W")}");
     }

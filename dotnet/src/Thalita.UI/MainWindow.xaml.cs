@@ -160,7 +160,8 @@ public partial class MainWindow : Window
     private Button? _presentMonCancelButton;
     private string? _presentMonCaptureLastStatus;
     private ComboBox? _overlayProcessPicker;
-    private CheckBox? _overlayPresentMonEnabledCheckBox;
+    private bool _overlayCaptureFrames;
+    private OverlayReadouts _overlayReadouts = OverlayReadouts.CpuUsage | OverlayReadouts.Memory | OverlayReadouts.Gpu;
     private ComboBox? _overlayPositionPicker;
     private Slider? _overlayOpacitySlider;
     private TextBlock? _overlayStatusText;
@@ -255,7 +256,7 @@ public partial class MainWindow : Window
             StartTrayMetricsMonitoring();
             await InitializeDesktopAsync();
             StartBackgroundMonitoring();
-            await InitializeUpdatesAsync();
+            InitializeUpdates();
         };
     }
 
@@ -1337,6 +1338,8 @@ public partial class MainWindow : Window
             _stabilityTestCts?.Cancel();
         if (_cpuPathBenchmarkRunning && (_activeSection != "perflab" || _labSubTab != "cpu-benchmark"))
             _cpuPathBenchmarkCts?.Cancel();
+        if (_diskBenchmarkRunning && (_activeSection != "perflab" || _labSubTab != "disk-benchmark"))
+            _diskBenchmarkCts?.Cancel();
         UpdateNavigationSelection();
         if (_activeSection != "cleanup") _quarantinePurgeButtons.Clear();
         WorkspacePanel.Children.Clear();
@@ -1620,7 +1623,7 @@ public partial class MainWindow : Window
         metrics.Children.Add(cpuCard);
         metrics.Children.Add(CreateMetricCard("PLACA DE VÍDEO", snap.Gpus.FirstOrDefault()?.Name ?? "Não identificada", snap.Gpus.FirstOrDefault()?.DriverVersion ?? "Driver não disponível"));
         metrics.Children.Add(CreateMetricCard("MEMÓRIA", $"{snap.RamTotalGB:0.#} GB", $"{snap.Dimms.Count} módulos detectados"));
-        metrics.Children.Add(CreateMetricCard("ARMAZENAMENTO", snap.SystemDriveFreeGB is double freeGb ? $"{freeGb:0.#} GB livres" : "Espaço indisponível", $"{snap.Disks.Count} unidades detectadas"));
+        metrics.Children.Add(CreateDashboardStorageCard(snap));
         var liveCard = CreateMetricCard("USO EM TEMPO REAL", "Aguardando leitura…", "CPU global e memória física · atualização aproximada a cada segundo.");
         if (liveCard.Child is StackPanel liveStack && liveStack.Children.Count >= 3)
         {
@@ -1825,10 +1828,28 @@ public partial class MainWindow : Window
             ? $"{clock.CurrentMHz / 1000d:0.00} GHz"
             : $"{clock.CurrentMHz:0} MHz";
         string samples = clock.CoreSampleCount > 1 ? $"média atual de {clock.CoreSampleCount} processadores lógicos" : clock.SensorName;
-        text.Text = $"Clock ao vivo: {frequency} · atualizado {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}";
-        string details = $"Frequência média atual dos núcleos lógicos · {samples} · fonte: {clock.Source} · amostra de {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}. Atualização aproximada a cada segundo enquanto a janela estiver visível.";
+        string label = clock.SensorName.Contains("Effective", StringComparison.OrdinalIgnoreCase) ||
+            clock.SensorName.Contains("efetivo", StringComparison.OrdinalIgnoreCase) ? "Clock efetivo" : "Clock atual";
+        text.Text = $"{label}: {frequency} · {clock.Source} · {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}";
+        string details = $"{label} informado pela fonte · {samples} · {clock.Source} · amostra de {clock.CapturedAtUtc.ToLocalTime():HH:mm:ss}. Atualização aproximada a cada segundo enquanto a janela estiver visível.";
         text.ToolTip = details;
         System.Windows.Automation.AutomationProperties.SetHelpText(text, details);
+    }
+
+    private Border CreateDashboardStorageCard(SystemSnapshot snap)
+    {
+        DashboardStorageSummary storage = DashboardStorageSummary.From(snap.Volumes, snap.Disks);
+        if (storage.Capacity is not StorageCapacity total)
+            return CreateMetricCard("ARMAZENAMENTO", "Espaço indisponível", "Volumes locais fixos sem capacidade válida.");
+
+        var lines = new List<string>
+        {
+            $"{total.FreePercent:0.#}% livre nos volumes locais fixos" +
+                (storage.IsPartial ? " medidos · total parcial" : "")
+        };
+        lines.AddRange(storage.ByMedia.Select(group =>
+            $"{group.Media}: {StorageMetrics.FormatBytes(group.Capacity.FreeBytes)} livres · {group.Capacity.FreePercent:0.#}% livre"));
+        return CreateMetricCard("ARMAZENAMENTO", $"{StorageMetrics.FormatBytes(total.FreeBytes)} livres", string.Join("\n", lines));
     }
 
     private void RenderStorageArea(SystemSnapshot snap)
@@ -4543,29 +4564,31 @@ public partial class MainWindow : Window
                 ? "Consulte leituras reais do hardware em segundo plano enquanto esta tela estiver aberta."
                 : _labSubTab == "disk-benchmark"
                 ? "Medição local, temporária e cancelável de leitura e escrita do armazenamento."
-                : _labSubTab == "advanced"
-                ? "Acesse ferramentas adicionais de medição e a sobreposição."
+                : _labSubTab == "overlay"
+                ? "Escolha as métricas para acompanhar sobre a janela do jogo."
                 : "Compare capturas reais do PresentMon. Use pelo menos cinco medições válidas em cada grupo para avaliar a variação.");
 
-        string selectedLabTab = _labSubTab is "cpu-benchmark" or "overlay" or "disk-benchmark" ? "advanced" : _labSubTab;
+        bool isTestTab = _labSubTab is "stability" or "cpu-benchmark" or "disk-benchmark" or "gpu-stress";
         AddSubTabBar(new[]
         {
+            ("tests", "Testes e benchmarks"),
             ("perflab", "Comparar A/B"),
             ("sensors", "Sensores"),
-            ("stability", "Teste CPU/RAM"),
-            ("gpu-stress", "Estresse GPU"),
-            ("advanced", "Mais ferramentas")
-        }, selectedLabTab, selected =>
+            ("overlay", "Sobreposição")
+        }, isTestTab ? "tests" : _labSubTab, selected =>
         {
-            if (_stabilityTestRunning && selected != "stability")
-                _stabilityTestCts?.Cancel();
-            if (_cpuPathBenchmarkRunning && selected != "cpu-benchmark")
-                _cpuPathBenchmarkCts?.Cancel();
-            if (_diskBenchmarkRunning && selected != "disk-benchmark")
-                _diskBenchmarkCts?.Cancel();
-            _labSubTab = selected;
-            RenderActiveSection();
+            if (selected == "tests" && isTestTab) return;
+            OpenPerformanceTool(selected == "tests" ? "stability" : selected);
         });
+
+        if (isTestTab)
+            AddSubTabBar(new[]
+            {
+                ("stability", "Estabilidade CPU/RAM"),
+                ("cpu-benchmark", "Renderização CPU"),
+                ("disk-benchmark", "Benchmark de disco"),
+                ("gpu-stress", "Estresse GPU")
+            }, _labSubTab, OpenPerformanceTool);
 
         if (_labSubTab == "stability")
         {
@@ -4577,12 +4600,10 @@ public partial class MainWindow : Window
         }
         else if (_labSubTab == "cpu-benchmark")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderCpuPathTracingBenchmarkArea(snap);
         }
         else if (_labSubTab == "disk-benchmark")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderDiskBenchmarkArea();
         }
         else if (_labSubTab == "sensors")
@@ -4655,28 +4676,13 @@ public partial class MainWindow : Window
         }
         else if (_labSubTab == "overlay")
         {
-            AddActionButton("← Voltar para Mais ferramentas", () => OpenPerformanceTool("advanced"));
             RenderGameOverlayControls();
-        }
-        else if (_labSubTab == "advanced")
-        {
-            RenderPerformanceAdvancedTools();
         }
         else
         {
             AddSectionCard("Área do Laboratório",
                 "Escolha uma das ferramentas disponíveis nesta página.");
         }
-    }
-
-    private void RenderPerformanceAdvancedTools()
-    {
-        AddSectionCard("Ferramentas avançadas", "Medições locais e sobreposição. Cada ensaio é iniciado manualmente.");
-        var options = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
-        options.Children.Add(CreateQuickCard("01", "Benchmark de CPU", "Ensaio experimental, sem nota comparável", () => OpenPerformanceTool("cpu-benchmark")));
-        options.Children.Add(CreateQuickCard("02", "Sobreposição", "Métricas por cima de jogos em janela", () => OpenPerformanceTool("overlay")));
-        options.Children.Add(CreateQuickCard("03", "Armazenamento", "Leitura e escrita temporárias; resultado inconclusivo se variar muito", () => OpenPerformanceTool("disk-benchmark")));
-        WorkspacePanel.Children.Add(options);
     }
 
     private void RenderDiskBenchmarkArea()
@@ -5058,17 +5064,39 @@ public partial class MainWindow : Window
         RefreshOverlayProcessPicker();
         WorkspacePanel.Children.Add(_overlayProcessPicker);
 
+        var readouts = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
+        foreach (var (label, readout) in new[]
+        {
+            ("Uso da CPU", OverlayReadouts.CpuUsage), ("Temperatura da CPU", OverlayReadouts.CpuTemperature),
+            ("Uso de RAM", OverlayReadouts.Memory), ("Sensores da GPU", OverlayReadouts.Gpu)
+        })
+        {
+            var option = new CheckBox
+            {
+                Content = T(label),
+                IsChecked = _overlayReadouts.HasFlag(readout),
+                Foreground = (Brush)FindResource("TextPrimary"),
+                Margin = new Thickness(0, 0, 12, 8)
+            };
+            option.Checked += (_, _) => ChangeOverlayReadout(readout, true);
+            option.Unchecked += (_, _) => ChangeOverlayReadout(readout, false);
+            readouts.Children.Add(option);
+        }
+        WorkspacePanel.Children.Add(readouts);
+
         var frameCaptureRow = new WrapPanel { Margin = new Thickness(0, 2, 0, 6) };
-        _overlayPresentMonEnabledCheckBox = new CheckBox
+        var frameCapture = new CheckBox
         {
             Content = "Mostrar FPS e frametime com o PresentMon (opcional)",
-            IsChecked = false,
+            IsChecked = _overlayCaptureFrames,
             Foreground = (Brush)FindResource("TextPrimary"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 12, 8),
             ToolTip = "Inicia o PresentMon escolhido para ler apresentações do processo selecionado. A captura pode exigir acesso ETW do Windows."
         };
-        frameCaptureRow.Children.Add(_overlayPresentMonEnabledCheckBox);
+        frameCapture.Checked += (_, _) => _overlayCaptureFrames = true;
+        frameCapture.Unchecked += (_, _) => _overlayCaptureFrames = false;
+        frameCaptureRow.Children.Add(frameCapture);
         var choosePresentMon = new Button
         {
             Content = "Selecionar PresentMon…",
@@ -5167,6 +5195,12 @@ public partial class MainWindow : Window
             "O posicionamento segue os limites da janela selecionada, inclusive ao movê-la para outro monitor, usando coordenadas físicas do Windows. O modo de tela cheia exclusivo pode ocultar a sobreposição ou impedir sua apresentação; isto não é garantido para todos os jogos. O atalho global Ctrl+Shift+O pode estar ocupado por outro aplicativo; os botões desta página continuam disponíveis.");
     }
 
+    private void ChangeOverlayReadout(OverlayReadouts readout, bool enabled)
+    {
+        _overlayReadouts = enabled ? _overlayReadouts | readout : _overlayReadouts & ~readout;
+        _gameOverlay?.SetReadouts(_overlayReadouts);
+    }
+
     private void RefreshOverlayProcessPicker()
     {
         if (_overlayProcessPicker is null) return;
@@ -5247,7 +5281,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        bool captureFrames = _overlayPresentMonEnabledCheckBox?.IsChecked == true;
+        bool captureFrames = _overlayCaptureFrames;
+        if (!captureFrames && _overlayReadouts == OverlayReadouts.None)
+        {
+            MessageBox.Show(this, "Selecione pelo menos uma métrica para exibir.", "My Tali - sobreposição");
+            return;
+        }
         if (captureFrames && _presentMonCaptureRunning)
         {
             MessageBox.Show(this, "Finalize a captura PresentMon aberta no Laboratório antes de usar a captura ao vivo da sobreposição.",
@@ -5260,9 +5299,8 @@ public partial class MainWindow : Window
         {
             if (string.IsNullOrWhiteSpace(_presentMonExecutablePath))
             {
-                MessageBox.Show(this, "Selecione primeiro o executável PresentMon obtido da fonte oficial.",
-                    "My Tali — sobreposição", MessageBoxButton.OK, MessageBoxImage.Information);
-                return;
+                SelectPresentMonExecutable();
+                if (string.IsNullOrWhiteSpace(_presentMonExecutablePath)) return;
             }
 
             liveCaptureOptions = new PresentMonLiveCaptureOptions(
@@ -5279,19 +5317,19 @@ public partial class MainWindow : Window
             }
         }
 
-        string captureExplanation = captureFrames
-            ? "\n\nO My Tali abrirá o PresentMon selecionado para transmitir FPS aproximados por apresentações e frametime. A coleta usa ETW do Windows, pode ser recusada por permissões e será encerrada ao parar a sobreposição ou fechar o jogo. O My Tali não solicitará elevação."
-            : "\n\nA captura de FPS e frametime está desligada; CPU/RAM e sensores disponíveis continuarão no overlay.";
+        string captureExplanation = liveCaptureOptions is null
+            ? string.Empty
+            : $"\n\nExecutável selecionado para FPS e frametime:\n{liveCaptureOptions.ExecutablePath}\n\nConfirme que você obteve este arquivo de uma fonte confiável. A captura usa ETW do Windows e pode ser recusada pelas permissões da conta.";
         MessageBoxResult confirmation = MessageBox.Show(this,
-            "A sobreposição mostra CPU/RAM e sensores de GPU disponíveis, não injeta código e deixa o mouse/teclado passarem para o jogo. Ela foi projetada para janela sem borda; tela cheia exclusiva pode não funcionar." + captureExplanation + "\n\nContinuar?",
-            "My Tali — iniciar sobreposição", MessageBoxButton.OKCancel, MessageBoxImage.Information);
+            "Exibir as métricas selecionadas sobre a janela do programa?" + captureExplanation,
+            "My Tali - iniciar sobreposição", MessageBoxButton.OKCancel, MessageBoxImage.Information, MessageBoxResult.Cancel);
         if (confirmation != MessageBoxResult.OK) return;
 
         StopGameOverlay();
         OverlayAnchor anchor = (_overlayPositionPicker?.SelectedItem as ComboBoxItem)?.Tag is OverlayAnchor selectedAnchor
             ? selectedAnchor : OverlayAnchor.TopLeft;
         _gameOverlay = new GamePerformanceOverlayWindow(target.Item1, target.Item2, target.Item3,
-            _overlayOpacitySlider?.Value ?? 0.88, anchor, ReadOverlayHardwareSensorsAsync, status => Dispatcher.Invoke(() =>
+            _overlayOpacitySlider?.Value ?? 0.88, anchor, _overlayReadouts, ReadOverlayHardwareSensorsAsync, status => Dispatcher.Invoke(() =>
             {
                 if (_overlayStatusText is { IsLoaded: true }) _overlayStatusText.Text = status;
             }), liveCaptureOptions);
@@ -6408,6 +6446,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        HardwareSensorReading? packageTemperature = SensorDisplayPolicy.SelectCpuPackageTemperature(snapshot.Readings, now);
+        _sensorStatusText.Text += Environment.NewLine + (packageTemperature is null
+            ? "Temperatura do pacote da CPU: Indisponível."
+            : $"Temperatura do pacote da CPU: {HardwareSensorPresentation.FormatValue(packageTemperature.Value, packageTemperature.Unit)} · {packageTemperature.SensorName} · {packageTemperature.Source}.");
+
         string selectedHardware = _sensorHardwareFilter?.SelectedItem as string ?? "Todos";
         string selectedTypeLabel = _sensorTypeFilter?.SelectedItem as string ?? "Todos";
         var hardwareOptions = new[] { "Todos" }.Concat(snapshot.Readings.Select(x => x.HardwareName).Distinct(StringComparer.OrdinalIgnoreCase).OrderBy(x => x, StringComparer.OrdinalIgnoreCase)).ToArray();
@@ -6442,7 +6486,7 @@ public partial class MainWindow : Window
                 _sensorGraphPicker.SelectedValuePath = nameof(SensorGraphOption.Id);
                 if (graphOptions.Length > 0)
                 {
-                    if (!graphOptions.Any(x => x.Id == graphId)) graphId = graphOptions[0].Id;
+                    if (!graphOptions.Any(x => x.Id == graphId)) graphId = SensorDisplayPolicy.SelectDefaultGraphSensor(filtered, now);
                     _sensorGraphPicker.SelectedValue = graphId;
                 }
                 else

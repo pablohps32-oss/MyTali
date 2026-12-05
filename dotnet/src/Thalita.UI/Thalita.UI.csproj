@@ -6,14 +6,13 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
-    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <!-- WPF starts the process and uses the native manifest for DPI. WinForms supplies only the tray integration. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>MyTali</AssemblyName>
     <RootNamespace>Thalita.UI</RootNamespace>
-    <Product>My Tali</Product>
-    <Authors>Pablo H. P. Silva (Sable)</Authors>
-    <Copyright>© 2026 Pablo H. P. Silva. Licenciado sob GNU GPL v3.0. Thalita Azevedo d M é a inspiração do projeto.</Copyright>
-    <Description>My Tali — Performance Intelligence para Windows 11</Description>
+    <AssemblyTitle>My Tali</AssemblyTitle>
+    <Description>Diagnóstico, desempenho e manutenção do Windows 11</Description>
     <ApplicationIcon>Assets\MyTali.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

@@ -24,3 +24,8 @@ local-signing-*.txt
 secrets/
 quarantine/
 sessions/
+
+# Temporary editor files
+*.bak
+*.orig
+*.tmp
