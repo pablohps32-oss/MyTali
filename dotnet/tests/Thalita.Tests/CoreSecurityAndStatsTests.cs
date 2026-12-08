@@ -994,6 +994,23 @@ public sealed class CoreSecurityAndStatsTests
     }
 
     [Fact]
+    public void OptimizationPrerequisitesUseThePresentGpuAndAvailablePowerPlan()
+    {
+        var snapshot = CreateSampleSnapshot() with { Gpus = [], HighPerformancePowerPlanAvailable = false };
+        var unavailable = CatalogRepository.Evaluate(snapshot).ToDictionary(item => item.Item.Id);
+        Assert.False(unavailable["EXM-A2-AMD-FRT"].Applies);
+        Assert.False(unavailable["EXM-A2-NV-PREFER-SYSTEM-MEM"].Applies);
+        Assert.False(unavailable["EXM-A2-POWER-APPLY"].Applies);
+
+        var amdGpu = new GpuInfo("Radeon RX", "AMD", "", "", true, "", "", "", ConfidenceLevel.Indeterminado, "");
+        var available = CatalogRepository.Evaluate(snapshot with { Gpus = [amdGpu], HighPerformancePowerPlanAvailable = true })
+            .ToDictionary(item => item.Item.Id);
+        Assert.True(available["EXM-A2-AMD-FRT"].Applies);
+        Assert.False(available["EXM-A2-NV-PREFER-SYSTEM-MEM"].Applies);
+        Assert.True(available["EXM-A2-POWER-APPLY"].Applies);
+    }
+
+    [Fact]
     public void LocalConsultantUsesRealSensorStorageAndPresentMonEvidence()
     {
         SystemSnapshot source = CreateSampleSnapshot();

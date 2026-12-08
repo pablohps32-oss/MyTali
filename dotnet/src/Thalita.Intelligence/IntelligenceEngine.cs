@@ -460,7 +460,7 @@ public static class IntelligenceEngine
         MemorySnapshot? memorySnapshot = null, HardwareSensorSnapshot? sensorSnapshot = null,
         ConsultationPerformanceEvidence? recentPerformanceEvidence = null)
     {
-        var evals = CatalogRepository.Evaluate(snap);
+        var evals = CatalogRepository.Evaluate(snap).Select(item => item.ForDisplay());
         var breakdowns = new List<AiCommandBreakdown>();
         bool focusedRequest = !string.IsNullOrWhiteSpace(focusItemId);
         bool generalQuestion = IsGeneralConsultationQuestion(question);

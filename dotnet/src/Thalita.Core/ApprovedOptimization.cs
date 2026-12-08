@@ -1,6 +1,9 @@
 namespace Thalita.Core;
 
-public sealed record OptimizationOutcome(string ItemId, bool Success, string Message);
+public sealed record OptimizationOutcome(string ItemId, bool Success, string Message, BatchStepOutcome? Disposition = null)
+{
+    public bool CanContinue => Success || Disposition is BatchStepOutcome.AlreadyAtTarget or BatchStepOutcome.Incompatible or BatchStepOutcome.Skipped;
+}
 public enum OptimizationRunState { Ready, Running, Completed, Failed, Stopped }
 
 /// <summary>An immutable selection with an at-most-once cursor; cancellation takes effect between operations.</summary>
@@ -36,7 +39,7 @@ public sealed class ApprovedOptimization
             catch (Exception ex) { result = new(id, false, $"A operação foi interrompida ({ex.GetType().Name}); confira o histórico antes de repetir."); }
             if (result.ItemId != id) result = new(id, false, "Resposta não corresponde ao ajuste autorizado; execução interrompida.");
             NextIndex++;
-            State = !result.Success ? OptimizationRunState.Failed : _stop ? OptimizationRunState.Stopped :
+            State = !result.CanContinue ? OptimizationRunState.Failed : _stop ? OptimizationRunState.Stopped :
                 NextIndex == _ids.Length ? OptimizationRunState.Completed : OptimizationRunState.Ready;
             return result;
         }
