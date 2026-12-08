@@ -33,6 +33,22 @@ public sealed class GitHubUpdateTests
         Assert.Equal("3.2.4-beta.1", GitHubUpdateCatalog.Select(json, "3.2.2", "beta")!.Version);
         Assert.Null(GitHubUpdateCatalog.Select(json, "3.2.3", "stable"));
     }
+    [Theory]
+    [InlineData("3.2.3-beta.3", false, "3.2.3-beta.4", null)]
+    [InlineData("3.2.3-beta.3", true, null, "3.2.3")]
+    [InlineData("3.2.2", false, null, null)]
+    public void Catalog_AdvisesInstalledBetaAboutOtherChannelWithoutOfferingInstallation(
+        string installed, bool publishStable, string? expectedBeta, string? expectedRelease)
+    {
+        var entries = new List<object> { Entry("3.2.3-beta.4", true), Entry("3.2.3-beta.5", true, wrongHost: true) };
+        if (publishStable) entries.Add(Entry("3.2.3", false));
+
+        var availability = GitHubUpdateCatalog.SelectAvailability(JsonSerializer.SerializeToUtf8Bytes(entries), installed, "stable");
+
+        Assert.Equal(expectedBeta, availability.NewerBetaVersion);
+        Assert.Equal(expectedRelease, availability.Release?.Version);
+    }
+
     [Fact]
     public void Catalog_OffersStableAfterSameCoreBetaAndOrdersByVersion()
     {

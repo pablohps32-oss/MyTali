@@ -130,6 +130,7 @@ public partial class MainWindow
         var preferences = UpdatePreferencesStore.Load();
         if (!_updateScreen.BeginCheck(preferences.Channel)) return;
         bool installerStarted = false;
+        string? discoveredVersion = null;
         try
         {
             if (!SaveUpdatePreferences(preferences with { LastCheckUtc = DateTimeOffset.UtcNow }) && automatic)
@@ -138,13 +139,17 @@ public partial class MainWindow
                 return;
             }
             using var catalog = new GitHubUpdateCatalog();
-            GitHubUpdateRelease? release = await catalog.CheckAsync(ReleaseVersionText, preferences.Channel);
-            if (release is null)
+            var availability = await catalog.CheckAvailabilityAsync(ReleaseVersionText, preferences.Channel);
+            if (availability.Release is not { } release)
             {
-                UpdateStatus = $"Nenhuma versão mais recente encontrada no canal {(preferences.Channel == "beta" ? "beta" : "estável")}.";
+                UpdateStatus = availability.NewerBetaVersion is { } betaVersion
+                    ? $"A versão de teste {betaVersion} está disponível no canal Beta. Para baixar, selecione Beta em Sobre e clique em Verificar atualizações."
+                    : $"Nenhuma versão mais recente encontrada no canal {(preferences.Channel == "beta" ? "beta" : "estável")}.";
                 if (!automatic) MessageBox.Show(this, UpdateStatus, "My Tali — atualizações", MessageBoxButton.OK, MessageBoxImage.Information);
+                else if (availability.NewerBetaVersion is not null && !UpdateInstallationBlocked) TxtLockStatus.Text = UpdateStatus;
                 return;
             }
+            discoveredVersion = release.Version;
             UpdateStatus = $"Nova versão disponível: {release.Version}. Abra Sobre para verificar e instalar.";
             if (automatic) { AppendLog("[Atualização] " + UpdateStatus); if (!UpdateInstallationBlocked) TxtLockStatus.Text = UpdateStatus; return; }
             if (UpdateInstallationBlocked) { MessageBox.Show(this, "Conclua a operação ou o teste em andamento antes de atualizar.", "My Tali — operação em andamento"); return; }
@@ -187,7 +192,9 @@ public partial class MainWindow
         {
             UpdateStatus = installerStarted
                 ? "O instalador foi iniciado, mas sua conclusão ainda não foi confirmada. Confira a versão na próxima abertura."
-                : "Não foi possível concluir a atualização. A versão instalada foi preservada.";
+                : discoveredVersion is not null
+                    ? $"A versão {discoveredVersion} está disponível. A verificação ou instalação não pôde ser concluída."
+                    : "Não foi possível consultar atualizações. Confira a conexão e tente novamente.";
             AppendLog($"[Atualização] Falha ({ex.GetType().Name}); nenhum sucesso de instalação foi anunciado.");
             if (!automatic) MessageBox.Show(this, UpdateStatus + "\n\n" + ex.Message, "My Tali — atualização indisponível", MessageBoxButton.OK, MessageBoxImage.Warning);
         }

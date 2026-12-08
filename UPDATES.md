@@ -2,7 +2,7 @@
 
 ## Uso
 
-Na tela Sobre, escolha Estável ou Beta e use Verificar atualizações. As versões estáveis são o padrão; Beta requer escolha explícita. A consulta automática é opcional e começa desligada. Quando ativada, a abertura do aplicativo tenta consultar uma vez por dia; falhas também contam para esse intervalo. Uma consulta manual permanece disponível.
+Na tela Sobre, escolha Estável ou Beta e use Verificar atualizações. As versões estáveis são o padrão; A instalação de betas requer escolha explícita. Se uma beta estiver instalada e o canal Estável não encontrar uma versão própria, a tela avisa quando houver outra beta com instalador no GitHub. A consulta automática é opcional e começa desligada. Quando ativada, a abertura do aplicativo tenta consultar uma vez por dia; falhas também contam para esse intervalo. Uma consulta manual permanece disponível.
 
 O GitHub recebe a conexão, inclusive o IP. Não são enviados hardware, arquivos, histórico ou quarentena. Nenhum token de acesso ao GitHub é distribuído no aplicativo.
 
