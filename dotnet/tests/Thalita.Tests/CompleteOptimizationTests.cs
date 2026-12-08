@@ -1,6 +1,7 @@
 using Thalita.Core;
 using Thalita.Broker;
 using Thalita.SecurityCore;
+using Thalita.WindowsIntegration;
 using Xunit;
 using System.Text;
 using System.Text.Json;
@@ -54,6 +55,66 @@ public sealed class CompleteOptimizationTests
         Assert.Null(await run.ExecuteNextAsync(2, Execute));
         Assert.Equal(new[] { "first", "second" }, calls);
         Assert.Equal(OptimizationRunState.Failed, run.State);
+    }
+
+    [Fact]
+    public async Task RevalidationSkipsAlreadyConfiguredAndIncompatibleItemsAndContinues()
+    {
+        var run = new ApprovedOptimization(new[] { "configured", "unavailable", "ready" });
+        Task<OptimizationOutcome> Execute(string id) => Task.FromResult(id switch
+        {
+            "configured" => new OptimizationOutcome(id, false, "Já configurado", BatchStepOutcome.AlreadyAtTarget),
+            "unavailable" => new OptimizationOutcome(id, false, "Incompatível", BatchStepOutcome.Incompatible),
+            _ => new OptimizationOutcome(id, true, "Aplicado")
+        });
+
+        Assert.Equal(BatchStepOutcome.AlreadyAtTarget, (await run.ExecuteNextAsync(0, Execute))!.Disposition);
+        Assert.Equal(BatchStepOutcome.Incompatible, (await run.ExecuteNextAsync(1, Execute))!.Disposition);
+        Assert.True((await run.ExecuteNextAsync(2, Execute))!.Success);
+        Assert.Equal(OptimizationRunState.Completed, run.State);
+    }
+
+    [Fact]
+    public void BulkSelectionOffersOnlyEligibleItemsAndAvoidsConflictingTargets()
+    {
+        CatalogEvaluation Evaluation(string id, bool needed = true, bool applies = true) =>
+            new(CatalogRepository.AllItems.Single(item => item.Id == id), applies, null, needed, "Estado de teste");
+
+        var evaluations = new[]
+        {
+            Evaluation("ESS-01", needed: false), Evaluation("ESS-03"), Evaluation("GAM-01"), Evaluation("GAM-02"),
+            Evaluation("GAM-04"), Evaluation("PRI-01", applies: false), Evaluation("EXP-01"),
+            Evaluation("EXP-04"), Evaluation("EXM-A2-POWER-HIBERNATION"), Evaluation("EXM-A1-TRANSPARENCY"),
+            Evaluation("NET-04"), Evaluation("EXM-A1-FSO")
+        };
+        Assert.Equal(new[] { "ESS-03", "EXP-04", "EXM-A1-TRANSPARENCY" },
+            BrokerDispatcher.SelectBulkOptimizationItems(evaluations));
+        Assert.Equal(BrokerDispatcher.OptimizationTargets("EXP-03"), BrokerDispatcher.OptimizationTargets("EXM-A2-POWER-APPLY"));
+        Assert.Equal(CatalogActionReadiness.ReadyForTest, BrokerDispatcher.GetCatalogActionReadiness(Evaluation("EXM-A2-POWER-APPLY")));
+    }
+
+    [Fact]
+    public void CatalogLabelsHideTheLegacyPrefixAndKeepEveryInternalIdentity()
+    {
+        var items = CatalogRepository.AllItems;
+        var display = items.Select(item => item.ForDisplay()).ToArray();
+        Assert.Equal(items.Select(item => item.Id), display.Select(item => item.Id));
+        Assert.All(display, item =>
+        {
+            Assert.DoesNotContain("EXM", item.Name, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("EXM", item.Category, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.Equal("Plano de energia", display.Single(item => item.Id == "EXM-A2-POWER-APPLY").Name);
+    }
+
+    [Theory]
+    [InlineData("NTFS DisableDeleteNotify = 0  (Permite que operações TRIM sejam enviadas ao dispositivo de armazenamento)\r\nReFS DisableDeleteNotify = 1", 0)]
+    [InlineData("NTFS DisableDeleteNotify = 1\r\nReFS DisableDeleteNotify is not currently set", 1)]
+    [InlineData("ReFS DisableDeleteNotify = 0", null)]
+    [InlineData("NTFS DisableDeleteNotify = 12", null)]
+    public void ReadsTheNtfsTrimValueIndependentlyOfTheWindowsLanguage(string output, int? expected)
+    {
+        Assert.Equal(expected, WindowsCollectors.ParseNtfsTrimState(output));
     }
 
     [Fact]

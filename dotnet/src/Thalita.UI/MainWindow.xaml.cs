@@ -1655,7 +1655,7 @@ public partial class MainWindow : Window
 
         var opportunityText = evals.Count == 0
             ? "Nenhuma oportunidade compatível pendente foi identificada pelo catálogo atual."
-            : string.Join("\n", evals.Take(3).Select(e => $"• {e.Item.Name} — {e.CurrentStateText} · risco {e.Item.Risk}"));
+            : string.Join("\n", evals.Take(3).Select(e => $"• {e.Item.DisplayName()} — {e.CurrentStateText} · risco {e.Item.Risk}"));
         AddSectionCard($"Oportunidades compatíveis · {Math.Min(evals.Count, 3)} de {evals.Count}", opportunityText + (evals.Count > 3 ? $"\nE mais {evals.Count - 3}; veja Otimização para revisar o catálogo completo." : ""));
 
         AddSectionCard("Configuração detectada",
@@ -2947,7 +2947,7 @@ public partial class MainWindow : Window
         AddSectionCard("O que este computador já tem",
             $"Estado detectado pelo catálogo local em {snap.CapturedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm}. Isso descreve configurações consultadas; não significa que o My Tali as aplicou nem que um ganho de desempenho foi medido.");
 
-        IReadOnlyList<CatalogEvaluation> evaluations = CatalogRepository.Evaluate(snap);
+        var evaluations = CatalogRepository.Evaluate(snap).Select(item => item.ForDisplay());
         foreach (var group in evaluations.GroupBy(x => x.Item.Category).OrderBy(x => x.Key, StringComparer.CurrentCultureIgnoreCase))
         {
             var details = new StringBuilder();
@@ -3347,7 +3347,7 @@ public partial class MainWindow : Window
                 CornerRadius = new CornerRadius(4),
                 Child = new TextBlock
                 {
-                    Text = $"Código interno: {step.Evaluation.Item.Id}\n\nCompatibilidade com este PC:\n{step.CompatibilityText}\n\nEvidência disponível:\n{step.EvidenceSummary}\n\nComando / chave técnica:\n{step.TechnicalCommand}\n\nProcedimento técnico de reversão:\n{step.RollbackCommand}",
+                    Text = $"Compatibilidade com este PC:\n{step.CompatibilityText}\n\nEvidência disponível:\n{step.EvidenceSummary}\n\nComando / chave técnica:\n{step.TechnicalCommand}\n\nProcedimento técnico de reversão:\n{step.RollbackCommand}",
                     FontFamily = new FontFamily("Cascadia Mono, Consolas"),
                     FontSize = 11.5,
                     Foreground = (Brush)FindResource("TextPrimary"),
@@ -3385,7 +3385,7 @@ public partial class MainWindow : Window
         btnAskAi.Click += (_, _) =>
         {
             _aiFocusItemId = step.Evaluation.Item.Id;
-            _aiQuestion = $"Explique detalhadamente o item {step.Evaluation.Item.Id} ({step.Evaluation.Item.Name}) para o meu hardware.";
+            _aiQuestion = $"Explique o ajuste {step.Evaluation.Item.Name} para o meu hardware.";
             _aiReport = IntelligenceEngine.ConsultHardwareSpecialist(snap, _aiQuestion, _aiFocusItemId, _memorySnapshot);
             _activeSection = "aispecialist";
             RenderActiveSection();
@@ -3428,7 +3428,7 @@ public partial class MainWindow : Window
     {
         _wizardDecisions[step.Evaluation.Item.Id] = WizardStepDecision.Skipped;
         PersistUserSettings();
-        AppendLog($"[Assistente] Etapa {step.StepNumber} ({step.Evaluation.Item.Id}) pulada pelo usuário.");
+        AppendLog($"[Assistente] Etapa {step.StepNumber} ({step.Evaluation.Item.Name}) pulada pelo usuário.");
         _wizardIndex++;
         RenderActiveSection();
     }
@@ -3437,7 +3437,7 @@ public partial class MainWindow : Window
     {
         _wizardDecisions[step.Evaluation.Item.Id] = WizardStepDecision.Declined;
         PersistUserSettings();
-        AppendLog($"[Assistente] Etapa {step.StepNumber} ({step.Evaluation.Item.Id}) recusada pelo usuário; nenhuma alteração foi solicitada.");
+        AppendLog($"[Assistente] Etapa {step.StepNumber} ({step.Evaluation.Item.Name}) recusada pelo usuário; nenhuma alteração foi solicitada.");
         _wizardIndex++;
         RenderActiveSection();
     }
@@ -3779,15 +3779,17 @@ public partial class MainWindow : Window
 
     private void RenderFullCatalog(SystemSnapshot snap)
     {
-        RenderCatalogActionCards(CatalogRepository.Evaluate(snap), "Catálogo completo");
+        RenderCatalogActionCards(CatalogRepository.Evaluate(snap).Select(item => item.ForDisplay()).ToArray(), "Catálogo completo");
     }
 
     private void RenderCatalogActionCards(IReadOnlyList<CatalogEvaluation> evaluations, string sectionTitle)
     {
         var ready = evaluations.Where(e =>
             BrokerDispatcher.GetCatalogActionReadiness(e) == CatalogActionReadiness.ReadyForTest).ToArray();
-        var alreadyAtTarget = evaluations.Where(e =>
+        var noChangeIndicated = evaluations.Where(e =>
             BrokerDispatcher.GetCatalogActionReadiness(e) == CatalogActionReadiness.AlreadyAtTarget).ToArray();
+        var alreadyAtTarget = noChangeIndicated.Where(e => e.StateKnown).ToArray();
+        var currentStateUnknown = noChangeIndicated.Where(e => !e.StateKnown).ToArray();
         var notImplemented = evaluations.Where(e =>
             BrokerDispatcher.GetCatalogActionReadiness(e) == CatalogActionReadiness.NotImplementedInThisBuild).ToArray();
         var incompatible = evaluations.Where(e =>
@@ -3806,7 +3808,7 @@ public partial class MainWindow : Window
                     (evaluation.Item.RequiresReboot ? " Será necessário reiniciar o Windows." : "") +
                     " Antes da aplicação real, o Broker verificará um ponto de restauração. Se o Windows recusar, o aviso de contingência aparece uma vez por sessão administrativa; ações elegíveis só continuam se você autorizar.";
             string details =
-                $"Código: {evaluation.Item.Id} · categoria: {evaluation.Item.Category}\n" +
+                $"Categoria: {evaluation.Item.Category}\n" +
                 $"Benefício esperado: {evaluation.Item.ExpectedBenefit}\n" +
                 $"Risco: {evaluation.Item.Risk} · evidência funcional: {evaluation.Item.FuncEvidence} · evidência de ganho: {evaluation.Item.GainEvidence}\n" +
                 $"Como desfazer: {evaluation.Item.RollbackMethod}";
@@ -3831,15 +3833,23 @@ public partial class MainWindow : Window
         if (alreadyAtTarget.Length > 0)
         {
             string details = string.Join("\n\n", alreadyAtTarget.Select(e =>
-                $"{e.Item.Id} — {e.Item.Name}\nEstado consultado: {e.CurrentStateText}\nNenhuma alteração necessária: o estado já corresponde ao objetivo."));
+                $"{e.Item.Name}\nEstado consultado: {e.CurrentStateText}"));
             AddExpandableSection($"Já atendem ao objetivo ({alreadyAtTarget.Length})",
                 "Nenhuma ação pode ser aplicada enquanto esses valores já estiverem no estado recomendado.", details);
+        }
+
+        if (currentStateUnknown.Length > 0)
+        {
+            string details = string.Join("\n\n", currentStateUnknown.Select(e =>
+                $"{e.Item.Name}\nEstado: {e.CurrentStateText}"));
+            AddExpandableSection($"Estado não confirmado ({currentStateUnknown.Length})",
+                "O inventário atual não indica uma alteração para estes ajustes.", details);
         }
 
         if (notImplemented.Length > 0)
         {
             string details = string.Join("\n\n", notImplemented.Select(e =>
-                $"{e.Item.Id} — {e.Item.Name}\nEstado: {e.CurrentStateText}\nCompatível com o hardware, mas bloqueado nesta versão porque aplicação e reversão ainda não estão verificadas."));
+                $"{e.Item.Name}\nEstado: {e.CurrentStateText}\nAplicação e reversão aguardam verificação."));
             AddExpandableSection($"Bloqueados nesta versão ({notImplemented.Length})",
                 "A lista fica recolhida para evitar tentativas que o Broker recusará. O bloqueio permanece até a implementação e a reversão serem verificadas.", details);
         }
@@ -3847,7 +3857,7 @@ public partial class MainWindow : Window
         if (incompatible.Length > 0)
         {
             string details = string.Join("\n\n", incompatible.Select(e =>
-                $"{e.Item.Id} — {e.Item.Name}\nMotivo: {e.ReasonIfNot ?? "A compatibilidade não foi confirmada."}\nEstado: {e.CurrentStateText}"));
+                $"{e.Item.Name}\nMotivo: {e.ReasonIfNot ?? "A compatibilidade não foi confirmada."}\nEstado: {e.CurrentStateText}"));
             AddExpandableSection($"Incompatíveis ou indisponíveis neste PC ({incompatible.Length})",
                 "Estes ajustes não aparecem como aplicáveis ao hardware ou às informações consultadas.", details);
         }

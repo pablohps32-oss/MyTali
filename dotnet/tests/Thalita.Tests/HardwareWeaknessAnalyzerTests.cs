@@ -77,7 +77,7 @@ public sealed class HardwareWeaknessAnalyzerTests
     public void Avx2NotClaimedWithoutEvidence()
     {
         var w = HardwareWeaknessAnalyzer.Analyze(Snap());
-        var avx = Assert.Single(w.Where(x => x.Component.Contains("recursos")));
+        var avx = Assert.Single(w, x => x.Component.Contains("recursos"));
         Assert.Equal(ConfidenceLevel.Indeterminado, avx.Confidence);
         Assert.DoesNotContain("sem AVX2", avx.Finding);
     }

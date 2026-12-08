@@ -228,7 +228,7 @@ public static class WizardEngine
 
     public static IReadOnlyList<SequentialWizardStep> BuildSequentialSteps(SystemSnapshot snap, WizardGoal goal)
     {
-        var evals = CatalogRepository.Evaluate(snap);
+        var evals = CatalogRepository.Evaluate(snap).Select(item => item.ForDisplay());
 
         Func<CatalogEvaluation, int> prioritySelector = ev =>
         {

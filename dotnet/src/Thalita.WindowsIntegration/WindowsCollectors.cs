@@ -199,7 +199,11 @@ public static class WindowsCollectors
             FastStartupEnabled = ReadRegDword(
                 @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled"),
             MpoOverlayTestMode = ReadRegDword(
-                @"HKLM\SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode")
+                @"HKLM\SOFTWARE\Microsoft\Windows\Dwm", "OverlayTestMode"),
+            HighPerformancePowerPlanAvailable = QueryHighPerformancePowerPlan(),
+            MouseAccelerationSetting = ReadRegString(@"HKCU\Control Panel\Mouse", "MouseSpeed"),
+            TransparencyEnabled = ReadRegDword(
+                @"HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "EnableTransparency")
         };
     }
 
@@ -1491,8 +1495,28 @@ public static class WindowsCollectors
         catch { return null; }
     }
 
-    private static int? QueryTrimDisabled() =>
-        ReadRegDword(@"HKLM\SYSTEM\CurrentControlSet\Control\FileSystem", "DisableDeleteNotify");
+    private static int? QueryTrimDisabled()
+    {
+        var capture = CaptureProcess(Path.Combine(Environment.SystemDirectory, "fsutil.exe"), "behavior query DisableDeleteNotify", 4000);
+        return capture.ExitCode == 0 && !capture.TimedOut ? ParseNtfsTrimState(capture.StandardOutput) : null;
+    }
+
+    public static int? ParseNtfsTrimState(string output)
+    {
+        // Current Windows builds append a localized explanation in parentheses.
+        var match = Regex.Match(output, @"^\s*NTFS[ \t]+DisableDeleteNotify[ \t]*=[ \t]*([01])[ \t]*(?:\([^\r\n]*\))?[ \t]*\r?$",
+            RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        return match.Success ? match.Groups[1].Value[0] - '0' : null;
+    }
+
+    private static bool? QueryHighPerformancePowerPlan()
+    {
+        var capture = CaptureProcess(Path.Combine(Environment.SystemDirectory, "powercfg.exe"), "/list", 4000);
+        if (capture.ExitCode != 0 || capture.TimedOut || string.IsNullOrWhiteSpace(capture.StandardOutput))
+            return null;
+
+        return capture.StandardOutput.Contains("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase);
+    }
 
     private static (string Guid, string Name, bool IsStock) QueryActivePowerPlan()
     {

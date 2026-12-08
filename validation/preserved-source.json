@@ -8,8 +8,8 @@
     },
     {
       "path": "dotnet/src/Thalita.Broker/ApprovedSelection.cs",
-      "sha256": "d1fe2d0c80c44daa48569f2f53028c2707a382c44e80d352f306a214967b0029",
-      "normalizedSha256": "d1fe2d0c80c44daa48569f2f53028c2707a382c44e80d352f306a214967b0029"
+      "sha256": "88dff7bb2338eb1fc4b63c3de4e2aa93d8ed6a0f97c6b06e599e5292f4029f98",
+      "normalizedSha256": "88dff7bb2338eb1fc4b63c3de4e2aa93d8ed6a0f97c6b06e599e5292f4029f98"
     },
     {
       "path": "dotnet/src/Thalita.Broker/BrokerRequestProtocol.cs",
@@ -33,8 +33,8 @@
     },
     {
       "path": "dotnet/src/Thalita.Broker/RestrictedBroker.cs",
-      "sha256": "bf46e29df73f48febb42fee6fd429944851b1988eac9e514bd8217bde079b935",
-      "normalizedSha256": "bf46e29df73f48febb42fee6fd429944851b1988eac9e514bd8217bde079b935"
+      "sha256": "b81dffd546aa7917dbc4c4eacc6ad10b2f1bdf573594a77e3daeb61a3dd93708",
+      "normalizedSha256": "b81dffd546aa7917dbc4c4eacc6ad10b2f1bdf573594a77e3daeb61a3dd93708"
     },
     {
       "path": "dotnet/src/Thalita.Broker/Thalita.Broker.csproj",
@@ -48,8 +48,8 @@
     },
     {
       "path": "dotnet/src/Thalita.Core/CatalogRepository.cs",
-      "sha256": "3d9eca6de12a7194d65128672ea3ebd464152a70a8a03d5d5dff469bab2c572f",
-      "normalizedSha256": "3d9eca6de12a7194d65128672ea3ebd464152a70a8a03d5d5dff469bab2c572f"
+      "sha256": "e591cd30da7b5d19998cc67deb622e0f1a19d7c898d862768fa2977fca9433bd",
+      "normalizedSha256": "e591cd30da7b5d19998cc67deb622e0f1a19d7c898d862768fa2977fca9433bd"
     },
     {
       "path": "dotnet/src/Thalita.Core/CpuClockTelemetry.cs",
@@ -88,8 +88,8 @@
     },
     {
       "path": "dotnet/src/Thalita.UI/MainWindow.CompleteOptimization.cs",
-      "sha256": "ab1fe45139472dde697d4c5c8f57ca336df286811788a635aab07b82730cead2",
-      "normalizedSha256": "ab1fe45139472dde697d4c5c8f57ca336df286811788a635aab07b82730cead2"
+      "sha256": "dbd2664228af26f2608a4212aaf4cb0fea58b6a952a74a28d1c08aa701d57186",
+      "normalizedSha256": "dbd2664228af26f2608a4212aaf4cb0fea58b6a952a74a28d1c08aa701d57186"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/LibreHardwareSensorCollector.cs",
@@ -98,8 +98,8 @@
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/WindowsCollectors.cs",
-      "sha256": "ef90f1ddb0ca25a4d66a878ec8753d37a246b39e3b577ac93677e04dadbe9cd3",
-      "normalizedSha256": "ef90f1ddb0ca25a4d66a878ec8753d37a246b39e3b577ac93677e04dadbe9cd3"
+      "sha256": "2365c76b439f85f33d7585cc007da6e7d52017c1fcecb2bdebc8dd5b55ae56ac",
+      "normalizedSha256": "2365c76b439f85f33d7585cc007da6e7d52017c1fcecb2bdebc8dd5b55ae56ac"
     },
     {
       "path": "dotnet/src/Thalita.WindowsIntegration/WindowsCpuClockReader.cs",

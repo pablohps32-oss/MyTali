@@ -78,7 +78,8 @@ public sealed record BrokerResponse(
     WindowsStorageInventory? StorageInventory = null,
     string? OptimizationPlanId = null,
     OptimizationReceipt? Optimization = null,
-    IReadOnlyList<QuarantineActionResult>? QuarantineResults = null
+    IReadOnlyList<QuarantineActionResult>? QuarantineResults = null,
+    BatchStepOutcome? CatalogOutcome = null
 );
 
 public sealed record OptimizationReceipt(int NextIndex, int Total, OptimizationRunState State, OptimizationOutcome? Outcome);
@@ -199,7 +200,7 @@ public static partial class BrokerDispatcher
     private static readonly HashSet<string> SpecializedCatalogIds = new(StringComparer.OrdinalIgnoreCase)
     {
         "ESS-03", "NET-07", "EXP-03", "NET-01", "NET-06", "NET-02", "NET-03", "NET-04",
-        "GAM-04", "PRI-04", "USB-01"
+        "GAM-04", "PRI-04", "USB-01", "EXM-A2-POWER-APPLY"
     };
 
     private static readonly OneTimeRestorePointFallbackConsent RestorePointFallbackConsent = new();
@@ -207,7 +208,7 @@ public static partial class BrokerDispatcher
     private static readonly HashSet<string> AlwaysConfirmCatalogIds = new(StringComparer.OrdinalIgnoreCase)
     {
         "ESS-03", "GAM-04", "PRI-03", "PRI-04", "PRI-05", "EXP-01", "EXP-02", "EXP-03", "EXP-04", "EXP-05",
-        "NET-01", "NET-02", "NET-03", "NET-05", "NET-06", "NET-07", "USB-01"
+        "NET-01", "NET-02", "NET-03", "NET-05", "NET-06", "NET-07", "USB-01", "EXM-A2-POWER-APPLY"
     };
 
     private static readonly HashSet<string> AllowedLegacyRepairs = new(StringComparer.OrdinalIgnoreCase)
@@ -273,10 +274,11 @@ public static partial class BrokerDispatcher
     public static CatalogActionReadiness GetCatalogActionReadiness(CatalogEvaluation evaluation)
     {
         if (!evaluation.Applies) return CatalogActionReadiness.IncompatibleWithThisPc;
-        if (evaluation.Item.Id == "NET-04" && IsCatalogOperationImplemented(evaluation.Item.Id))
-            return CatalogActionReadiness.ReadyForTest;
-        if (!evaluation.Needed) return CatalogActionReadiness.AlreadyAtTarget;
         if (!IsCatalogOperationImplemented(evaluation.Item.Id)) return CatalogActionReadiness.NotImplementedInThisBuild;
+        bool explicitAction = evaluation.Item.Id == "NET-04" ||
+            (evaluation.Item.Id == "GAM-02" && evaluation.CurrentStateText.Contains("Padrão do sistema", StringComparison.OrdinalIgnoreCase)) ||
+            (evaluation.Item.Id == "EXP-05" && !evaluation.CurrentStateText.Equals("OverlayTestMode=5", StringComparison.OrdinalIgnoreCase));
+        if (!evaluation.Needed && !explicitAction) return CatalogActionReadiness.AlreadyAtTarget;
         return CatalogActionReadiness.ReadyForTest;
     }
 
@@ -384,13 +386,15 @@ public static partial class BrokerDispatcher
                 return new BrokerResponse(false, "Inventário atualizado indisponível; a compatibilidade do hardware não pôde ser confirmada.");
 
             var evaluation = CatalogRepository.Evaluate(snapshot).FirstOrDefault(x => x.Item.Id.Equals(req.TargetId, StringComparison.OrdinalIgnoreCase));
-            if (evaluation is null || !evaluation.Applies)
-                return new BrokerResponse(false, $"Ação incompatível com este computador: {evaluation?.ReasonIfNot ?? "item não encontrado no catálogo"}.");
-            bool explicitOptionalTarget =
-                (string.Equals(req.TargetId, "GAM-02", StringComparison.OrdinalIgnoreCase) && evaluation.CurrentStateText.Contains("Padrão do sistema", StringComparison.OrdinalIgnoreCase)) ||
-                (string.Equals(req.TargetId, "EXP-05", StringComparison.OrdinalIgnoreCase) && !evaluation.CurrentStateText.Equals("OverlayTestMode=5", StringComparison.OrdinalIgnoreCase));
-            if (!evaluation.Needed && !string.Equals(req.TargetId, "NET-04", StringComparison.OrdinalIgnoreCase) && !explicitOptionalTarget)
-                return new BrokerResponse(false, "Nenhuma alteração necessária: o estado atual já atende a esta recomendação.");
+            if (evaluation is null)
+                return new BrokerResponse(false, "Item não encontrado no catálogo.");
+            var readiness = GetCatalogActionReadiness(evaluation);
+            if (readiness == CatalogActionReadiness.IncompatibleWithThisPc)
+                return new BrokerResponse(false, $"Ação incompatível com este computador: {evaluation.ReasonIfNot ?? "pré-requisito ausente"}.",
+                    CatalogOutcome: BatchStepOutcome.Incompatible);
+            if (readiness == CatalogActionReadiness.AlreadyAtTarget)
+                return new BrokerResponse(false, "Nenhuma alteração necessária: o estado atual já atende a esta recomendação.",
+                    CatalogOutcome: evaluation.StateKnown ? BatchStepOutcome.AlreadyAtTarget : BatchStepOutcome.Skipped);
         }
 
         if (req.Command == BrokerCommandType.ApplyLegacyRepair)
@@ -616,7 +620,7 @@ public static partial class BrokerDispatcher
                 {
                     return new BrokerResponse(false,
                         $"Não foi possível verificar a suspensão seletiva USB ({DescribePowerFailure(ex)}); nenhuma alteração foi feita.",
-                        req.SessionId, livePreflight);
+                        req.SessionId, livePreflight, CatalogOutcome: BatchStepOutcome.Skipped);
                 }
 
                 switch (UsbSelectiveSuspendPolicy.GetAction(usbState.AcIndex))
@@ -624,11 +628,11 @@ public static partial class BrokerDispatcher
                     case UsbSelectiveSuspendAction.AlreadyDisabled:
                         return new BrokerResponse(true,
                             "A suspensão seletiva USB já está desligada na alimentação AC. Nenhuma alteração nem ponto de restauração foram necessários.",
-                            req.SessionId, livePreflight);
+                            req.SessionId, livePreflight, CatalogOutcome: BatchStepOutcome.AlreadyAtTarget);
                     case UsbSelectiveSuspendAction.Unknown:
                         return new BrokerResponse(false,
                             $"O índice USB atual ({usbState.AcIndex}) não é reconhecido com segurança; nenhuma alteração foi feita.",
-                            req.SessionId, livePreflight);
+                            req.SessionId, livePreflight, CatalogOutcome: BatchStepOutcome.Skipped);
                 }
             }
 
@@ -652,7 +656,9 @@ public static partial class BrokerDispatcher
                     return new BrokerResponse(false, "Não há arquivo com origem e integridade confirmadas para excluir.", Preflight: livePreflight);
             }
 
-            if (!(approvedSelection && req.Command == BrokerCommandType.ApplyCatalogItem) && RequiresPerOperationConfirmation(req) && !ConfirmPrivilegedOperation(req, liveSnapshot, selectedQuarantineItem, confirmedQuarantineBatch))
+            bool coveredByBatchConsent = approvedSelection && req.Command == BrokerCommandType.ApplyCatalogItem &&
+                !CatalogRepository.AllItems.Any(item => item.Id.Equals(req.TargetId, StringComparison.OrdinalIgnoreCase) && item.Risk >= RiskLevel.Alto);
+            if (!coveredByBatchConsent && RequiresPerOperationConfirmation(req) && !ConfirmPrivilegedOperation(req, liveSnapshot, selectedQuarantineItem, confirmedQuarantineBatch))
                 return new BrokerResponse(false, "Operação real cancelada na confirmação do Broker; nenhuma alteração foi iniciada.", req.SessionId, livePreflight);
 
             SysRootAclGuard.InitializeSysRoot(SysRoot);
@@ -740,17 +746,18 @@ public static partial class BrokerDispatcher
                 .FirstOrDefault(x => x.Item.Id.Equals(req.TargetId, StringComparison.OrdinalIgnoreCase));
             if (evaluation is null || !IsCatalogOperationImplemented(req.TargetId))
                 return false;
+            var displayItem = evaluation.Item.ForDisplay();
             string rollback = IsCatalogOperationImplemented(req.TargetId)
-                ? $"O estado anterior será registrado no diário local. Reversão disponível para esta sessão: {evaluation.Item.RollbackMethod}"
+                ? $"O estado anterior será registrado no diário local. Reversão disponível para esta sessão: {displayItem.RollbackMethod}"
                 : "Não há reversão automática verificada para este item; a aplicação real permanece bloqueada.";
             string restart = evaluation.Item.RequiresReboot
                 ? "Reinicialização: necessária para a mudança entrar em vigor."
                 : "Reinicialização: não indicada para este ajuste.";
-            details = $"Ação: {evaluation.Item.Name} ({req.TargetId})\n" +
-                $"Impacto esperado: {evaluation.Item.PlainSummary ?? evaluation.Item.ExpectedBenefit}\n" +
-                $"Possíveis efeitos: {evaluation.Item.SideEffects}\n" +
+            details = $"Ação: {displayItem.Name}\n" +
+                $"Impacto esperado: {displayItem.PlainSummary ?? displayItem.ExpectedBenefit}\n" +
+                $"Possíveis efeitos: {displayItem.SideEffects}\n" +
                 $"Estado encontrado: {evaluation.CurrentStateText}\n" +
-                $"Objetivo: {evaluation.Item.Objective}\n" +
+                $"Objetivo: {displayItem.Objective}\n" +
                 BuildCompatibilityDisclosure(req.TargetId, snapshot) +
                 $"Risco informado: {evaluation.Item.Risk}\n" +
                 $"{restart}\n" +
@@ -838,7 +845,7 @@ public static partial class BrokerDispatcher
                 $"Aviso de interface: o teste será feito na interface ativa {network.Kind} ({network.AdapterName}), mesmo que ela seja Ethernet. Pode elevar o uso de CPU ou interromper brevemente a conexão.\n",
             "EXP-01" when snapshot.Security.HvciLocked is null =>
                 "Aviso de segurança: o estado de bloqueio UEFI não foi confirmado. A alteração reduz a proteção de integridade do kernel; depois de reiniciar, confira o estado na Segurança do Windows.\n",
-            "EXP-03" when !snapshot.ActivePowerPlanIsStock =>
+            "EXP-03" or "EXM-A2-POWER-APPLY" when !snapshot.ActivePowerPlanIsStock =>
                 $"Aviso de energia: o plano personalizado atual '{snapshot.ActivePowerPlanName}' será substituído como plano ativo, sem ser apagado. O diário registra o GUID para restaurá-lo.\n",
             _ => string.Empty
         };
@@ -881,7 +888,7 @@ public static partial class BrokerDispatcher
             return ApplyNtfsTrim(itemId, sessionId, profile, key, preflight);
         if (itemId.Equals("NET-07", StringComparison.OrdinalIgnoreCase))
             return ApplyNetworkRsc(itemId, sessionId, profile, key, preflight, snapshot.NetworkAdapters.FirstOrDefault());
-        if (itemId.Equals("EXP-03", StringComparison.OrdinalIgnoreCase))
+        if (IsHighPerformancePowerPlanItem(itemId))
             return ApplyPowerPlan(itemId, sessionId, profile, key, preflight);
         if (itemId.Equals("NET-01", StringComparison.OrdinalIgnoreCase) || itemId.Equals("NET-06", StringComparison.OrdinalIgnoreCase))
             return ApplyNetworkAdvancedProperty(itemId, sessionId, profile, key, preflight, snapshot.NetworkAdapters);
@@ -913,6 +920,11 @@ public static partial class BrokerDispatcher
             if (before.Exists && before.Kind is not ("DWord" or "QWord" or "String" or "ExpandString"))
                 return new BrokerResponse(false, $"Alteração recusada: o valor atual tem tipo {before.Kind}, que esta versão não consegue restaurar com segurança.", sessionId, preflight);
 
+            string expectedValue = Convert.ToString(reg.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
+            if (before.Exists && string.Equals(before.Kind, reg.Kind, StringComparison.OrdinalIgnoreCase) && before.Value == expectedValue)
+                return new BrokerResponse(true, "O Windows confirmou que o ajuste já está configurado.", sessionId, preflight,
+                    CatalogOutcome: BatchStepOutcome.AlreadyAtTarget);
+
             string opId = $"op-{seq + 1:D3}";
             writer.AppendRaw(new Dictionary<string, object?>
             {
@@ -933,7 +945,6 @@ public static partial class BrokerDispatcher
             opened.SetValue(reg.Name, reg.Value, Enum.Parse<RegistryValueKind>(reg.Kind, ignoreCase: true));
 
             var after = RegistrySnapshotService.CaptureValue(reg.Path, reg.Name);
-            string expectedValue = Convert.ToString(reg.Value, System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty;
             if (!after.Exists || !string.Equals(after.Kind, reg.Kind, StringComparison.OrdinalIgnoreCase) || !string.Equals(after.Value, expectedValue, StringComparison.Ordinal))
             {
                 RegistrySnapshotService.RestoreValue(reg.Path, reg.Name, before);
@@ -1037,7 +1048,7 @@ public static partial class BrokerDispatcher
                 changed.Count == 0
                     ? $"{itemId} já estava configurado. Nenhuma alteração foi necessária."
                     : $"{itemId}: {changed.Count} preferência(s) foram aplicadas e conferidas. Cada valor anterior foi registrado individualmente para reversão.",
-                sessionId, preflight);
+                sessionId, preflight, CatalogOutcome: changed.Count == 0 ? BatchStepOutcome.AlreadyAtTarget : null);
         }
     }
 
@@ -1059,7 +1070,8 @@ public static partial class BrokerDispatcher
             before.FilterFlags & ~AccessibilityHotkeyActive,
             before.ToggleFlags & ~AccessibilityHotkeyActive);
         if (expected == before)
-            return new BrokerResponse(true, "Os atalhos já estão desativados. Nenhuma mudança foi necessária.", sessionId, preflight);
+            return new BrokerResponse(true, "Os atalhos já estão desativados. Nenhuma mudança foi necessária.",
+                sessionId, preflight, CatalogOutcome: BatchStepOutcome.AlreadyAtTarget);
 
         HmacJournalWriter writer;
         int seq;
@@ -1141,9 +1153,11 @@ public static partial class BrokerDispatcher
         {
             int before;
             try { before = QueryNtfsDisableDeleteNotify(); }
-            catch (Exception ex) { return new BrokerResponse(false, $"Não foi possível confirmar o estado atual de TRIM ({ex.GetType().Name}); nada foi alterado.", sessionId, preflight); }
+            catch (Exception ex) { return new BrokerResponse(false, $"Não foi possível confirmar o estado atual de TRIM ({ex.GetType().Name}); nada foi alterado.",
+                sessionId, preflight, CatalogOutcome: BatchStepOutcome.Skipped); }
             if (before == 0)
-                return new BrokerResponse(false, "O TRIM do NTFS já está habilitado. Nenhuma mudança foi necessária.", sessionId, preflight);
+                return new BrokerResponse(true, "O TRIM do NTFS já está habilitado. Nenhuma mudança foi necessária.",
+                    sessionId, preflight, CatalogOutcome: BatchStepOutcome.AlreadyAtTarget);
 
             string opId = $"op-{seq + 1:D3}";
             writer.AppendRaw(new Dictionary<string, object?>
@@ -1180,16 +1194,14 @@ public static partial class BrokerDispatcher
     private static int QueryNtfsDisableDeleteNotify()
     {
         string output = RunSystemCommandCapture("fsutil.exe", ["behavior", "query", "DisableDeleteNotify"], 15_000);
-        Match match = Regex.Match(output, @"(?im)^\s*NTFS\s+DisableDeleteNotify\s*=\s*([01])\s*$");
-        if (!match.Success || !int.TryParse(match.Groups[1].Value, out int value))
-            throw new InvalidDataException("A resposta do fsutil não continha o estado esperado para NTFS.");
-        return value;
+        return WindowsCollectors.ParseNtfsTrimState(output)
+            ?? throw new InvalidDataException("A resposta do fsutil não continha o estado esperado para NTFS.");
     }
 
     private static void SetNtfsDisableDeleteNotify(int value)
     {
         if (value is not (0 or 1)) throw new ArgumentOutOfRangeException(nameof(value));
-        RunSystemCommandCapture("fsutil.exe", ["behavior", "set", "DisableDeleteNotify", value.ToString()], 15_000);
+        RunSystemCommandCapture("fsutil.exe", ["behavior", "set", "DisableDeleteNotify", "NTFS", value.ToString()], 15_000);
     }
 
     private static BrokerResponse ApplyNetworkRsc(string itemId, string sessionId, string profile, byte[] key, PreflightReport preflight, NetworkSummary? activeNetwork)
@@ -1569,7 +1581,8 @@ public static partial class BrokerDispatcher
 
     private static BrokerResponse AuditNetworkMtu(string itemId, PreflightReport preflight, IReadOnlyList<NetworkSummary> adapters)
     {
-        if (adapters.Count == 0) return new BrokerResponse(false, "Não há adaptador ativo para consultar MTU.", Preflight: preflight);
+        if (adapters.Count == 0) return new BrokerResponse(false, "Não há adaptador ativo para consultar MTU.", Preflight: preflight,
+            CatalogOutcome: BatchStepOutcome.Incompatible);
         string report = string.Join(" | ", adapters.Select(x => $"{x.Kind} {x.AdapterName}: MTU {x.Mtu?.ToString() ?? "não consultado"} bytes"));
         return new BrokerResponse(true,
             $"Auditoria somente leitura concluída. {report}. O My Tali não alterou MTU: valores adequados dependem de PPPoE, VPN e do caminho até o destino.",
@@ -1680,7 +1693,8 @@ public static partial class BrokerDispatcher
         catch (Exception ex) { return new BrokerResponse(false, $"Não foi possível consultar as tarefas opcionais de diagnóstico ({ex.GetType().Name}); nada foi alterado.", sessionId, preflight); }
         ScheduledTaskState[] enabled = tasks.Where(x => x.Enabled).ToArray();
         if (enabled.Length == 0)
-            return new BrokerResponse(true, tasks.Length == 0 ? "Esta instalação não tem tarefas CEIP elegíveis. Nada foi alterado." : "As tarefas CEIP elegíveis já estão desativadas.", sessionId, preflight);
+            return new BrokerResponse(true, tasks.Length == 0 ? "Esta instalação não tem tarefas CEIP elegíveis. Nada foi alterado." : "As tarefas CEIP elegíveis já estão desativadas.",
+                sessionId, preflight, CatalogOutcome: tasks.Length == 0 ? BatchStepOutcome.Incompatible : BatchStepOutcome.AlreadyAtTarget);
 
         HmacJournalWriter writer;
         int seq;
@@ -2063,6 +2077,9 @@ public static partial class BrokerDispatcher
     }
 
     private static readonly Guid HighPerformancePlanGuid = new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
+    private static bool IsHighPerformancePowerPlanItem(string id) =>
+        id.Equals("EXP-03", StringComparison.OrdinalIgnoreCase) ||
+        id.Equals("EXM-A2-POWER-APPLY", StringComparison.OrdinalIgnoreCase);
 
     private static BrokerResponse ApplyPowerPlan(string itemId, string sessionId, string profile, byte[] key, PreflightReport preflight)
     {
@@ -2078,11 +2095,13 @@ public static partial class BrokerDispatcher
             {
                 before = ReadActivePowerPlan();
                 if (!PowerPlanExists(HighPerformancePlanGuid))
-                    return new BrokerResponse(false, "O plano padrão Alto desempenho não existe nesta instalação. O My Tali não criará nem alterará planos OEM.", sessionId, preflight);
+                    return new BrokerResponse(false, "O plano padrão Alto desempenho não existe nesta instalação.", sessionId, preflight,
+                        CatalogOutcome: BatchStepOutcome.Incompatible);
             }
             catch (Exception ex) { return new BrokerResponse(false, $"Não foi possível conferir os planos de energia ({ex.GetType().Name}); nada foi alterado.", sessionId, preflight); }
             if (before == HighPerformancePlanGuid)
-                return new BrokerResponse(false, "O plano Alto desempenho já está ativo. Nenhuma mudança foi necessária.", sessionId, preflight);
+                return new BrokerResponse(true, "O plano Alto desempenho já está ativo. Nenhuma mudança foi necessária.", sessionId, preflight,
+                    CatalogOutcome: BatchStepOutcome.AlreadyAtTarget);
 
             string opId = $"op-{seq + 1:D3}";
             writer.AppendRaw(new Dictionary<string, object?>
@@ -2593,7 +2612,7 @@ public static partial class BrokerDispatcher
         string tweak = intent.TryGetProperty("tweak", out var tweakElement) ? tweakElement.GetString() ?? string.Empty : string.Empty;
         string beforeText = intent.TryGetProperty("beforeGuid", out var beforeElement) ? beforeElement.GetString() ?? string.Empty : string.Empty;
         string afterText = intent.TryGetProperty("expectedGuid", out var afterElement) ? afterElement.GetString() ?? string.Empty : string.Empty;
-        if (!tweak.Equals("EXP-03", StringComparison.OrdinalIgnoreCase) ||
+        if (!IsHighPerformancePowerPlanItem(tweak) ||
             !Guid.TryParse(beforeText, out before) || !Guid.TryParse(afterText, out expectedAfter)) return false;
         return before != Guid.Empty && before != HighPerformancePlanGuid && expectedAfter == HighPerformancePlanGuid;
     }

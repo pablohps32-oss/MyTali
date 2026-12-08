@@ -343,6 +343,9 @@ public sealed record SystemSnapshot(
     public int? MmcssSystemResponsiveness { get; init; }
     public int? FastStartupEnabled { get; init; }
     public int? MpoOverlayTestMode { get; init; }
+    public bool? HighPerformancePowerPlanAvailable { get; init; }
+    public string? MouseAccelerationSetting { get; init; }
+    public int? TransparencyEnabled { get; init; }
 }
 
 public sealed record CatalogItem(

@@ -300,6 +300,12 @@ public static class CatalogRepository
             "GAM-02" => new(item, hasDiscreteGpu, hasDiscreteGpu ? null : "Sem GPU dedicada detectada",
                 snap.HagsRegValue != 1,
                 snap.HagsRegValue == 1 ? "1 (Desligado)" : snap.HagsRegValue == 2 ? "2 (Ligado)" : "Padrão do sistema"),
+            "GAM-03" => new(item, snap.Windows.IsWin11, snap.Windows.IsWin11 ? null : "Requer Windows 11",
+                snap.MouseAccelerationSetting != "0",
+                snap.MouseAccelerationSetting is string mouseSpeed ? $"MouseSpeed={mouseSpeed}" : "Estado da aceleração não confirmado"),
+            "EXM-A1-TRANSPARENCY" => new(item, snap.Windows.IsWin11, snap.Windows.IsWin11 ? null : "Requer Windows 11",
+                snap.TransparencyEnabled != 0,
+                snap.TransparencyEnabled switch { 0 => "Transparência desligada", 1 => "Transparência ligada", _ => "Estado da transparência não confirmado" }),
             "PRI-01" => new(item, snap.Windows.IsWin11 && snap.Windows.PolicySupported && !snap.Windows.ManagedDomainOrEntra,
                 snap.Windows.ManagedDomainOrEntra ? "Dispositivo gerenciado por domínio/Entra ID" : !snap.Windows.PolicySupported ? "Edição Home não suporta esta política" : null,
                 snap.WidgetsPolicyValue != 0,
@@ -336,14 +342,17 @@ public static class CatalogRepository
             "EXP-02" => new(item, true, null,
                 snap.MmcssSystemResponsiveness != 10,
                 snap.MmcssSystemResponsiveness is int responsiveness ? $"MMCSS SystemResponsiveness={responsiveness}" : "Valor padrão do Windows / não configurado"),
-            "EXP-03" => new(item, !snap.IsLaptop && !snap.Cpu.IsDualCcdX3D && !snap.Cpu.IsIntelHybrid,
-                snap.IsLaptop ? "Notebook: preservar autonomia e perfil OEM" : (snap.Cpu.IsDualCcdX3D || snap.Cpu.IsIntelHybrid) ? "Plataforma híbrida/X3D depende do perfil equilibrado" : null,
-                !snap.IsLaptop && !snap.Cpu.IsDualCcdX3D && !snap.Cpu.IsIntelHybrid && !snap.ActivePowerPlanGuid.Equals("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase),
+            "EXP-03" or "EXM-A2-POWER-APPLY" => new(item,
+                !snap.IsLaptop && !snap.Cpu.IsDualCcdX3D && !snap.Cpu.IsIntelHybrid && snap.HighPerformancePowerPlanAvailable != false,
+                snap.IsLaptop ? "Notebook: preservar autonomia e perfil OEM"
+                    : (snap.Cpu.IsDualCcdX3D || snap.Cpu.IsIntelHybrid) ? "Plataforma híbrida/X3D depende do perfil equilibrado"
+                    : snap.HighPerformancePowerPlanAvailable == false ? "O Windows não oferece o plano Alto desempenho nesta instalação" : null,
+                !snap.ActivePowerPlanGuid.Equals("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c", StringComparison.OrdinalIgnoreCase),
                 snap.ActivePowerPlanName),
-            "EXP-04" => new(item, true, null,
+            "EXP-04" or "EXM-A2-POWER-HIBERNATION" => new(item, true, null,
                 snap.FastStartupEnabled != 0,
                 snap.FastStartupEnabled is int fastStartup ? $"HiberbootEnabled={fastStartup}" : "Valor padrão do Windows / não configurado"),
-            "EXP-05" => new(item, true, null,
+            "EXP-05" or "EXM-A1-MPO-FLIP" => new(item, true, null,
                 snap.MpoOverlayTestMode != 5,
                 snap.MpoOverlayTestMode is int mpo ? $"OverlayTestMode={mpo}" : "MPO no padrão do Windows"),
             // C10: hardware/OS restriction removed for NET-*; released on any machine. Security still preserved:
@@ -386,6 +395,24 @@ public static class CatalogRepository
         if (NetworkMutationPolicy.IsCatalogMutationBlocked(item.Id))
             evaluation = evaluation with { Applies = false, ReasonIfNot = NetworkMutationPolicy.BlockMessage };
 
+        string? requiredGpuVendor = item.Id.StartsWith("EXM-A2-AMD-", StringComparison.Ordinal) ? "AMD"
+            : item.Id.StartsWith("EXM-A2-NV", StringComparison.Ordinal) ? "NVIDIA"
+            : item.Id == "EXM-A2-INTEL-DEDICATED" ? "Intel"
+            : null;
+        if (requiredGpuVendor is not null && snap.Windows.IsWin11)
+        {
+            bool requiresIntegratedGpu = item.Id == "EXM-A2-INTEL-DEDICATED";
+            if (!snap.Gpus.Any(gpu => gpu.Vendor.Equals(requiredGpuVendor, StringComparison.OrdinalIgnoreCase) &&
+                    (!requiresIntegratedGpu || !gpu.IsDiscrete)))
+            {
+                evaluation = evaluation with
+                {
+                    Applies = false,
+                    ReasonIfNot = $"Requer GPU {(requiresIntegratedGpu ? "integrada " : "")}{requiredGpuVendor} detectada no Windows"
+                };
+            }
+        }
+
         return evaluation with { StateKnown = IsCurrentStateKnown(item.Id, snap, firstNet, ethNet) };
     }
 
@@ -401,14 +428,16 @@ public static class CatalogRepository
             "ESS-02" => snapshot.GameDvrBackgroundEnabled.HasValue,
             "ESS-03" => snapshot.TrimNtfsDisabled is 0 or 1,
             "GAM-01" or "GAM-02" => snapshot.HagsRegValue is 1 or 2,
+            "GAM-03" => snapshot.MouseAccelerationSetting is "0" or "1" or "2",
+            "EXM-A1-TRANSPARENCY" => snapshot.TransparencyEnabled is 0 or 1,
             "PRI-01" => snapshot.WidgetsPolicyValue.HasValue,
             "PRI-02" => snapshot.DeliveryOptimizationPolicyValue.HasValue,
             "PRI-05" => snapshot.DriverUpdatePolicyValue.HasValue,
             "EXP-01" => snapshot.Security.HvciRunning.HasValue,
             "EXP-02" => snapshot.MmcssSystemResponsiveness.HasValue,
-            "EXP-03" => !string.IsNullOrWhiteSpace(snapshot.ActivePowerPlanGuid),
-            "EXP-04" => snapshot.FastStartupEnabled.HasValue,
-            "EXP-05" => snapshot.MpoOverlayTestMode.HasValue,
+            "EXP-03" or "EXM-A2-POWER-APPLY" => Guid.TryParse(snapshot.ActivePowerPlanGuid, out _),
+            "EXP-04" or "EXM-A2-POWER-HIBERNATION" => snapshot.FastStartupEnabled.HasValue,
+            "EXP-05" or "EXM-A1-MPO-FLIP" => snapshot.MpoOverlayTestMode.HasValue,
             "NET-01" => ethernet?.EeeEnabled.HasValue == true,
             "NET-02" => activeNetwork?.RssEnabled.HasValue == true,
             "NET-03" => IsKnownTcpAutoTuningLevel(activeNetwork?.TcpAutoTuning),
